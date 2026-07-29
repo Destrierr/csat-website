@@ -395,3 +395,14 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Sembunyikan password reveal bawaan Microsoft Edge */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+
+/* Chromium Edge (versi baru) */
+input[type="password"]::-webkit-textfield-decoration-container {
+  display: none;
+}

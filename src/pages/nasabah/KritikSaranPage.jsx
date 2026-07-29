@@ -42,6 +42,7 @@ function KritikSaranPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
   const hasFeedback = feedback.trim().length > 0;
+  const MAX_CHAR = 250;
 
   const handleSelectSuggestion = (text) => {
     setFeedbackLocal(text);
@@ -113,12 +114,22 @@ function KritikSaranPage() {
           </div>
 
           <textarea
-            value={feedback}
-            onChange={handleChange}
-            rows={7}
-            placeholder="Tuliskan pengalaman Anda (opsional)"
-            className="w-full resize-none rounded-2xl border border-gray-200 px-5 py-4 text-sm focus:ring-2 focus:ring-sky-300 outline-none"
-          />
+              value={feedback}
+              onChange={handleChange}
+              rows={7}
+              maxLength={MAX_CHAR}
+              placeholder="Tuliskan pengalaman Anda (opsional)"
+              className="w-full resize-none rounded-2xl border border-gray-200 px-5 py-4 text-sm focus:ring-2 focus:ring-sky-300 outline-none"
+            />
+
+            <div className="mt-2 flex justify-between text-xs text-sky-500">
+              <span>
+                Maksimal {MAX_CHAR} karakter
+              </span>
+              <span>
+                {feedback.length}/{MAX_CHAR}
+              </span>
+            </div>
 
           <div className="flex flex-col gap-2">
             <span className="text-xs text-gray-400">Atau pilih salah satu contoh</span>

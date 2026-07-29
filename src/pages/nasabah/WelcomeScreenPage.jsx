@@ -108,22 +108,29 @@ function WelcomeScreenPage({ onStart }) {
           <div className="mb-6" />
         )}
 
-        {/* Features */}
-        <div className="w-full flex items-stretch justify-center gap-4 mb-8 mt-4">
-          {features.map(({ icon, text }, idx) => (
-            <div key={idx} className="flex items-center">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 shrink-0 rounded-xl bg-orange-50 flex items-center justify-center">
-                  <img src={icon} alt="" className="w-5 h-5" />
-                </div>
-                <p className="text-[11px] leading-snug text-gray-600 text-left max-w-25">{text}</p>
+        {nasabah && (
+            <>
+              {/* Features */}
+              <div className="w-full flex items-stretch justify-center gap-4 mb-8 mt-4">
+                {features.map(({ icon, text }, idx) => (
+                  <div key={idx} className="flex items-center">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-10 h-10 shrink-0 rounded-xl bg-orange-50 flex items-center justify-center">
+                        <img src={icon} alt="" className="w-5 h-5" />
+                      </div>
+                      <p className="text-[11px] leading-snug text-gray-600 text-left max-w-25">
+                        {text}
+                      </p>
+                    </div>
+
+                    {idx < features.length - 1 && (
+                      <span className="w-px bg-gray-200 mx-4 self-stretch" />
+                    )}
+                  </div>
+                ))}
               </div>
-              {idx < features.length - 1 && (
-                <span className="w-px bg-gray-200 mx-4 self-stretch" />
-              )}
-            </div>
-          ))}
-        </div>
+            </>
+          )}
 
         {/* Google Sign-In — WAJIB, bukan opsional lagi */}
         {nasabah ? (
@@ -147,12 +154,21 @@ function WelcomeScreenPage({ onStart }) {
                 berasal dari nasabah yang sah.
               </p>
             </div>
-            <GoogleLogin
+            {/* <GoogleLogin
               onSuccess={handleGoogleSuccess}
               onError={() => console.error("Google Sign-In gagal")}
               text="continue_with"
               shape="pill"
-            />
+            /> */}
+            <div className="w-full max-w-md">
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={() => console.error("Google Sign-In gagal")}
+                text="continue_with"
+                shape="pill"
+                width="100%"
+              />
+            </div>
           </div>
         )}
 

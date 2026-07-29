@@ -446,3 +446,14 @@ code {
 .animate-shimmer {
   animation: shimmer 1.5s ease-in-out infinite;
 }
+
+/* Sembunyikan password reveal bawaan Microsoft Edge */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+
+/* Chromium Edge (versi baru) */
+input[type="password"]::-webkit-textfield-decoration-container {
+  display: none;
+}
