@@ -159,6 +159,7 @@ function PenilaianPegawaiTab() {
             <Table
               columns={kategoriPegawaiColumns}
               data={filteredKategoriPegawai}
+              // loading={isLoading}
               rowKey="id"
               selectable={false}
               rowActions={rowActionsKategoriPegawai}

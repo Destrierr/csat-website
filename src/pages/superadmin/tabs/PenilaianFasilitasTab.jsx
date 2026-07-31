@@ -236,6 +236,7 @@ function PenilaianFasilitasTab() {
             <Table
               columns={premiseColumns}
               data={filteredKategoriPremise}
+              // loading={isLoading}
               rowKey="id"
               selectable={false}
               rowActions={rowActionsAspekPremise}
@@ -265,6 +266,7 @@ function PenilaianFasilitasTab() {
             <Table
               columns={premiseColumns2}
               data={filteredSubKategoriPremiseTab}
+              // loading={isLoading}
               rowKey="id"
               selectable={false}
               rowActions={rowActionsKategoriPremise}

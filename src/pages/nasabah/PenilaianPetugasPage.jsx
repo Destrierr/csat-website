@@ -168,9 +168,14 @@ function PenilaianPetugasPage() {
 const isLoadingContent = loading || ratingLabels.length === 0;
 const hasError = !isLoadingContent && (error || questions.length === 0);
 const currentQuestion = !isLoadingContent && !hasError ? questions[questionIndex] : null;
+
 const currentAnswer = currentQuestion
   ? employeeAnswers[currentEmployee.id]?.[currentQuestion.id]
   : undefined;
+
+const selectedOption = ratingLabels.find((o) => o.id === currentAnswer);
+const selectedRatingValue = selectedOption ? selectedOption.value : null;
+
 const isValid = Boolean(currentAnswer);
 
 const isFirstEmployee = employeeIndex === 0;
@@ -178,8 +183,8 @@ const isLastEmployee = employeeIndex === allEmployees.length - 1;
 const isFirstQuestion = questionIndex === 0;
 const isLastQuestion = !isLoadingContent && questionIndex === questions.length - 1;
 
-const handleSelect = (ratingId) => {
-  addEmployeeAnswers(currentEmployee.id, { [currentQuestion.id]: ratingId });
+const handleSelect = (option) => {
+  addEmployeeAnswers(currentEmployee.id, { [currentQuestion.id]: option.id });
 };
 
 const handleBack = () => {
@@ -295,9 +300,10 @@ return (
                   key={option.id}
                   icon={option.icon}
                   label={option.label}
-                  value={option.id}
-                  selected={currentAnswer === option.id}
-                  onSelect={handleSelect}
+                  value={option.value}
+                  onSelect={() => handleSelect(option)}
+                  filled={selectedRatingValue !== null && option.value <= selectedRatingValue}
+                  isActive={option.id === currentAnswer}
                 />
               ))}
             </div>

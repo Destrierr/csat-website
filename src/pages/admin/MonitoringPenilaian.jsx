@@ -406,6 +406,7 @@ function MonitoringPenilaianPage() {
               <Table
                 columns={columns}
                 data={rowsWithNumber}
+                loading={isLoading}
                 rowKey="id"
                 selectable={false}
                 rowActions={rowActions}

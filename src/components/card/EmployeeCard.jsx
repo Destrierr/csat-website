@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { CheckCircleIcon } from "@heroicons/react/24/solid";
+import Badge from "../badge/Badge";
+import userDefault from "../../assets/img/user.png"; 
 
 function getInitials(name = "") {
   return name
@@ -27,8 +30,12 @@ function EmployeeCard({ photo, name, position, selected = false, onClick }) {
     >
       <div className="w-full aspect-4/5 rounded-2xl overflow-hidden bg-gray-100 relative">
         {isLoadingPhoto ? (
-          // Skeleton shimmer selagi foto belum selesai di-fetch
-          <div className="w-full h-full animate-pulse bg-linear-to-r from-gray-200 via-gray-100 to-gray-200 bg-size-[200%_100%] animate-shimmer" />
+          // Foto belum selesai di-fetch → tampilkan foto default user.png
+          <img
+            src={userDefault}
+            alt="Memuat foto petugas"
+            className="w-full h-full object-cover"
+          />
         ) : showFallback ? (
           // Fallback kalau foto gagal dimuat (404/broken url/dst)
           <div className="w-full h-full flex items-center justify-center bg-sky-50">
@@ -48,7 +55,17 @@ function EmployeeCard({ photo, name, position, selected = false, onClick }) {
 
       <div className="flex flex-col items-center text-center gap-1 pb-2">
         <h3 className="text-lg font-bold text-gray-900">{name}</h3>
-        <p className="text-sm text-gray-400">{position}</p>
+
+        {selected && (
+          <Badge
+            className="mt-1"
+            label="Dipilih"
+            icon={CheckCircleIcon}
+            tone="default"
+            variant="outline"
+            size="small"
+          />
+        )}
       </div>
     </button>
   );

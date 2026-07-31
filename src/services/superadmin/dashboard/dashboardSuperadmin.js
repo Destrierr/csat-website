@@ -15,13 +15,13 @@ export async function getMonitoringCabangService({
   branch_name = "",
   status = "ACTIVE",
   sort = "HIGHEST",
-  month = "ALL",
+  period = "",
   limit = 10,
   offset = 0,
 } = {}) {
   try {
     const response = await axiosInstance.post("/v1/dashboard/monitoring/branch", {
-      branch_name, status, sort, month, limit, offset,
+      branch_name, status, sort, period, limit, offset,
     });
     return response.data;
   } catch (error) {
@@ -29,15 +29,16 @@ export async function getMonitoringCabangService({
   }
 }
 
-export async function getMonitoringDetailService (branchId) {
-   try {
-    const response = await axiosInstance.get(`/v1/dashboard/monitoring/branch/${branchId}`, {
-      data:  {},
+export async function getMonitoringDetailService(branchid, period) {
+  try {
+    const response = await axiosInstance.post(`/v1/dashboard/monitoring/detailbranch`, {
+      branchid,
+      period,
     });
     return response.data;
   } catch (error) {
     throw error.response?.data || { message: "Gagal mengambil data dashboard admin" };
-  } 
+  }
 }
 
 export async function getStatsGlobalService () {
@@ -59,7 +60,7 @@ export async function getDetailCommentService({
   branchname = "ALL",
   googleusername = "ALL",
   comment = "ALL",
-  period = "7D",
+  period = "",
 } = {}) {
   try {
     const response = await axiosInstance.post("/v1/dashboard/detailcomment", {
@@ -105,12 +106,13 @@ export async function getStatsMonthlyService({
 }
 
 export async function getStatsYearlyService({
-  year,
+  startyear,
+  endyear,
   branchid,
 } = {}) {
   try {
     const response = await axiosInstance.post("/v1/dashboard/getstats/yearly", {
-      year, branchid,
+      startyear, endyear, branchid,
     });
     return response.data;
   } catch (error) {

@@ -12,8 +12,9 @@ import Pagination from "../../components/pagination/Pagination";
 import ModalTambahUser from "../../components/modal/superadmin/ModalTambahUser";
 import ModalDetailuser from "../../components/modal/superadmin/ModalDetailUser"
 import ModalEditUserCabang from "../../components/modal/superadmin/ModalEditUser";
+import ModalUbahPasswordUserCabang from "../../components/modal/superadmin/ModalUbahPasswordUserCabang";
 import { ModalConfirm } from "../../components/modal/Modal";
-import { createUserCabangService, getUserCabangService, updateUserCabangService, deleteUserCabangService } from "../../services/superadmin/user/crudUserAdmin";
+import { createUserCabangService, getUserCabangService, updateUserCabangService, deleteUserCabangService, ubahPasswordUserCabangService } from "../../services/superadmin/user/crudUserAdmin";
 import { getRoleService } from "../../services/superadmin/role/crudRole";
 import { useDebounce } from "../../data/hooks/useDebounce";
 
@@ -46,6 +47,8 @@ function ManajemenUserCabangPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isModalDetailOpen, setIsModalDetailOpen] = useState(false);
   const [detailTarget, setDetailTarget] = useState(null);
+  const [isModalChangePasswordOpen, setIsModalChangePasswordOpen] = useState(false);
+  const [changePasswordTarget, setChangePasswordTarget] = useState(null);
   const [selectedRow, setSelectedRow] = useState(null);
   const [page, setPage] = useState(1);
   const PAGE_LIMIT = 10;
@@ -182,21 +185,13 @@ function ManajemenUserCabangPage() {
     const rowActions = [
       { key: "detail",         label: "Detail",         onClick: (row) => { setDetailTarget(row); setIsModalDetailOpen(true); } },
       { key: "update",         label: "Edit",           onClick: (row) => { setSelectedRow(row); setIsModalEditOpen(true); } },
+      { key: "password",       label: "Ubah Password",  onClick: (row) => { setChangePasswordTarget(row); setIsModalChangePasswordOpen(true); } },
       { key: "delete",         label: "Hapus",          onClick: (row) => { setDeleteTarget(row); setIsModalDeleteOpen(true); } },
     ];
 
       const handleCreateUserCabang = async (form) => {
         try {
-          await createUserCabangService({
-            name: form.name,
-            email: form.email,
-            username: form.username,
-            password: form.password,
-            mobilenumber: form.mobilenumber,
-            photoProfile: form.photoProfile,
-            roleid: form.roleid,       
-            branchid: form.branchid,   
-          });
+          await createUserCabangService(form);
           showAlert("success", "Berhasil", "Admin cabang baru berhasil ditambahkan.");
           queryClient.invalidateQueries({ queryKey: ["userCabang"] });
           setIsModalOpen(false);
@@ -209,50 +204,55 @@ function ManajemenUserCabangPage() {
         }
       };
 
-const handleUpdateUserCabang = async (form) => {
-  try {
-    await updateUserCabangService({
-      id: form.id,
-      name: form.name,
-      email: form.email,
-      username: form.username,
-      password: form.password,
-      mobilenumber: form.mobilenumber,
-      status: form.status,
-      roleid: form.roleid,
-      branchid: form.branchid,
-    });
-    showAlert("success", "Berhasil", "Data user berhasil diperbarui.");
-    queryClient.invalidateQueries({ queryKey: ["userCabang"] });
-    setIsModalEditOpen(false);
-  } catch (err) {
-    showAlert(
-      "warning",
-      "Gagal memperbarui user",
-      err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
-    );
-  }
-};
+      const handleUpdateUserCabang = async (form) => {
+        try {
+          await updateUserCabangService(form);
+          showAlert("success", "Berhasil", "Data user berhasil diperbarui.");
+          queryClient.invalidateQueries({ queryKey: ["userCabang"] });
+          setIsModalEditOpen(false);
+        } catch (err) {
+          showAlert(
+            "warning",
+            "Gagal memperbarui user",
+            err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+          );
+        }
+      };
 
-const handleDeleteUserCabang = async () => {
-  if (!deleteTarget) return;
-  setIsDeleting(true);
-  try {
-    await deleteUserCabangService(deleteTarget.id);
-    showAlert("success", "Berhasil", `User ${deleteTarget.name} berhasil dihapus.`);
-    queryClient.invalidateQueries({ queryKey: ["userCabang"] });
-    setIsModalDeleteOpen(false);
-    setDeleteTarget(null);
-  } catch (err) {
-    showAlert(
-      "warning",
-      "Gagal menghapus user",
-      err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
-    );
-  } finally {
-    setIsDeleting(false);
-  }
-};
+      const handleChangePasswordUserCabang = async (form) => {
+        try {
+          await ubahPasswordUserCabangService(form);
+          showAlert("success", "Berhasil", "Password user berhasil diperbarui.");
+          queryClient.invalidateQueries({ queryKey: ["userCabang"] });
+          setIsModalChangePasswordOpen(false);
+        } catch (err) {
+          showAlert(
+            "warning",
+            "Gagal memperbarui password",
+            err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+          );
+        }
+      };
+
+      const handleDeleteUserCabang = async () => {
+        if (!deleteTarget) return;
+        setIsDeleting(true);
+        try {
+          await deleteUserCabangService(deleteTarget.id);
+          showAlert("success", "Berhasil", `User ${deleteTarget.name} berhasil dihapus.`);
+          queryClient.invalidateQueries({ queryKey: ["userCabang"] });
+          setIsModalDeleteOpen(false);
+          setDeleteTarget(null);
+        } catch (err) {
+          showAlert(
+            "warning",
+            "Gagal menghapus user",
+            err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+          );
+        } finally {
+          setIsDeleting(false);
+        }
+      };
 
   return (
     <div className="flex flex-col h-full">
@@ -308,8 +308,8 @@ const handleDeleteUserCabang = async () => {
                 options={cabangOptions}
                 value={filterCabang}
                 onChange={(option) => setFilterCabang(option ? option.value : null)}
-                placeholder="Semua Kategori"
-                width="180px"
+                placeholder="Semua Cabang"
+                width="190px"
                 size="medium"
               />
             </div>
@@ -336,6 +336,7 @@ const handleDeleteUserCabang = async () => {
             <Table
               columns={columns}
               data={paginatedData}
+              loading={isLoading}
               rowKey="id"
               selectable={false}
               rowActions={rowActions}
@@ -402,6 +403,13 @@ const handleDeleteUserCabang = async () => {
         loading={isDeleting}
         variant="danger"
       />
+      {/* Modal Change Password User */}
+        <ModalUbahPasswordUserCabang
+          open={isModalChangePasswordOpen}
+          onClose={() => { setIsModalChangePasswordOpen(false); setChangePasswordTarget(null); }}
+          data={changePasswordTarget}
+          onSubmit={handleChangePasswordUserCabang}
+        />
     </div>
   );
 }

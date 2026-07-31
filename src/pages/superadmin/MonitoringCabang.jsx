@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   MagnifyingGlassIcon,
@@ -16,25 +17,27 @@ import Input from "../../components/input/Input";
 import Dropdown from "../../components/dropdown/Dropdown";
 import StatCard from "../../components/card/Statcard";
 import Pagination from "../../components/pagination/Pagination";
-import {
-  getMonitoringCabangService,
-  getMonitoringDetailService,
-} from "../../services/superadmin/dashboard/dashboardSuperadmin";
+import { getMonitoringCabangService } from "../../services/superadmin/dashboard/dashboardSuperadmin";
 import { useDebounce } from "../../data/hooks/useDebounce";
-import ModalDetailMonitoringCabang from "../../components/modal/superadmin/ModalDetailMonitoringCabang";
 
-// Tone badge berdasarkan label yang sudah dikirim backend (Sangat Baik/Baik/Cukup/Kurang)
-const ratingTone = (label) => {
-  switch (label) {
-    case "Sangat Baik":
-      return "success";
-    case "Baik":
-      return "default";
-    case "Cukup":
-      return "warning";
-    default:
-      return "error";
-  }
+// Tone badge berdasarkan nilai avg_score itu sendiri (skala 1-5), dipakai untuk
+// kolom rating pada tabel — row di sini tidak punya field label dari backend.
+const scoreTone = (score) => {
+  const num = Number(score) || 0;
+  if (num >= 4.5) return "success";
+  if (num >= 3.5) return "default";
+  if (num >= 2.5) return "warning";
+  return "error";
+};
+
+// Teks label yang mengikuti skala yang sama seperti scoreTone, untuk ditampilkan
+// di samping badge (menggantikan row.label yang memang tidak ada di data ini).
+const scoreLabel = (score) => {
+  const num = Number(score) || 0;
+  if (num >= 4.5) return "Sangat Baik";
+  if (num >= 3.5) return "Baik";
+  if (num >= 2.5) return "Cukup";
+  return "Kurang";
 };
 
 // walau ada kategori yang datanya kosong di response.
@@ -46,12 +49,12 @@ const statusOptions = [
   { label: "Nonaktif", value: "INACTIVE" },
 ];
 
-// Filter periode — sesuaikan value dengan param yang diterima backend nanti
+// Filter periode — value disamakan dengan format yang diterima backend (contoh: "7 days")
 const periodOptions = [
-  { label: "7 Hari terakhir", value: "LAST_7_DAYS" },
-  { label: "30 Hari terakhir", value: "LAST_30_DAYS" },
-  { label: "60 Hari terakhir", value: "LAST_60_DAYS" },
-  { label: "90 Hari terakhir", value: "LAST_90_DAYS" },
+  { label: "7 Hari terakhir", value: "7 days" },
+  { label: "30 Hari terakhir", value: "30 days" },
+  { label: "60 Hari terakhir", value: "60 days" },
+  { label: "90 Hari terakhir", value: "90 days" },
 ];
 
 // ── Export CSV ─────────────────────────────────────────────────────────────
@@ -75,14 +78,14 @@ function exportToCSV(data) {
 }
 
 function MonitoringCabangPage() {
+  const navigate = useNavigate();
+
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 400);
   const [sortRating, setSortRating] = useState(null);
   const [filterStatus, setFilterStatus] = useState(null);
   const [filterPeriod, setFilterPeriod] = useState(null);
   const [exportOpen, setExportOpen] = useState(false);
-  const [isModalDetailOpen, setIsModalDetailOpen] = useState(false);
-  const [selectedBranchId, setSelectedBranchId] = useState(null);
   const [page, setPage] = useState(1);
   const PAGE_LIMIT = 10;
   const [alert, setAlert] = useState(null);
@@ -91,7 +94,7 @@ function MonitoringCabangPage() {
     setAlert({ type, title, description, key: Date.now() });
   };
 
-  // ── Query 1: ringkasan rating per cabang (untuk tabel) ────────────────────
+  // ── ringkasan rating per cabang (untuk tabel) ─────────────────────────────
   // Dipakai untuk kolom: branch_name, avg_score, total_penilaian, last_penilaian, branch_status
   const {
     data: monitoringData,
@@ -100,61 +103,51 @@ function MonitoringCabangPage() {
     error,
     isFetching,
   } = useQuery({
-    queryKey: ["monitoringCabang", { branch_name: debouncedSearch, status: filterStatus || "ACTIVE" }],
+    queryKey: [
+      "monitoringCabang",
+      { branch_name: debouncedSearch, status: filterStatus || "ACTIVE", period: filterPeriod },
+    ],
     queryFn: () =>
       getMonitoringCabangService({
         branch_name: debouncedSearch,
         status: filterStatus || "ACTIVE",
+        period: filterPeriod,
       }),
   });
-
-  // ── Query 2: detail monitoring per cabang (untuk isi modal) ───────────────
-  // Hanya jalan saat sebuah cabang dipilih (klik ikon detail di tabel).
-  const {
-    data: branchDetailData,
-    isLoading: isLoadingDetail,
-    isError: isErrorDetail,
-  } = useQuery({
-    queryKey: ["monitoringDetail", selectedBranchId],
-    queryFn: () => getMonitoringDetailService(selectedBranchId),
-    enabled: !!selectedBranchId,
-  });
-
-  const detailData = branchDetailData?.data ?? null;
 
   const branchData = monitoringData?.data?.dataBranch ?? [];
 
   const summaryStats = monitoringData?.data?.stats ?? {};
 
   const statsCards = useMemo(
-  () => [
-    {
-      label: "Rata-rata Penilaian",
-      value: summaryStats.rata_rata_penilaian ?? 0,
-      color: "blue",
-      icon: <StarIcon className="w-5 h-5" />,
-    },
-    {
-      label: "Total Penilaian",
-      value: summaryStats.total_penilaian ?? 0,
-      color: "green",
-      icon: <DocumentTextIcon className="w-5 h-5" />,
-    },
-    {
-      label: "Rating Pegawai",
-      value: summaryStats.rating_pegawai ?? 0,
-      color: "amber",
-      icon: <UsersIcon className="w-5 h-5" />,
-    },
-    {
-      label: "Rating Fasilitas",
-      value: summaryStats.rating_fasilitas ?? 0,
-      color: "red",
-      icon: <BuildingOfficeIcon className="w-5 h-5" />,
-    },
-  ],
-  [summaryStats]
-);
+    () => [
+      {
+        label: "Rata-rata Penilaian",
+        value: summaryStats.rata_rata_penilaian ?? 0,
+        color: "blue",
+        icon: <StarIcon className="w-5 h-5" />,
+      },
+      {
+        label: "Total Penilaian",
+        value: summaryStats.total_penilaian ?? 0,
+        color: "green",
+        icon: <DocumentTextIcon className="w-5 h-5" />,
+      },
+      {
+        label: "Rating Pegawai",
+        value: summaryStats.rating_pegawai ?? 0,
+        color: "amber",
+        icon: <UsersIcon className="w-5 h-5" />,
+      },
+      {
+        label: "Rating Fasilitas",
+        value: summaryStats.rating_fasilitas ?? 0,
+        color: "red",
+        icon: <BuildingOfficeIcon className="w-5 h-5" />,
+      },
+    ],
+    [summaryStats]
+  );
 
   // Filter dilakukan di client karena backend tidak support filter/search
   const filtered = useMemo(() => {
@@ -177,18 +170,18 @@ function MonitoringCabangPage() {
     });
   }, [filtered, sortRating]);
 
-  // Nomor urut dihitung dari index hasil sort, bukan dari data mentah,
+  // Nomor urut dihitung dari index hasil sort, bukan dari data mentah
   const filteredWithNumber = useMemo(
-      () => sorted.map((item, idx) => ({ ...item, no: idx + 1 })),
-      [sorted]
-    );
+    () => sorted.map((item, idx) => ({ ...item, no: idx + 1 })),
+    [sorted]
+  );
 
-    const totalPages = Math.max(1, Math.ceil(filteredWithNumber.length / PAGE_LIMIT));
+  const totalPages = Math.max(1, Math.ceil(filteredWithNumber.length / PAGE_LIMIT));
 
-    const paginatedData = useMemo(
-      () => filteredWithNumber.slice((page - 1) * PAGE_LIMIT, page * PAGE_LIMIT),
-      [filteredWithNumber, page]
-    );
+  const paginatedData = useMemo(
+    () => filteredWithNumber.slice((page - 1) * PAGE_LIMIT, page * PAGE_LIMIT),
+    [filteredWithNumber, page]
+  );
 
   const columns = [
     {
@@ -209,10 +202,10 @@ function MonitoringCabangPage() {
       header: "Rating Pegawai",
       accessor: "avg_pegawai",
       sortable: false,
-      render: (val, row) => (
+      render: (val) => (
         <div className="flex items-center gap-2">
-          <Badge label={`★ ${val}`} tone={ratingTone(row.label)} variant="outline" size="small" />
-          <span className="text-xs text-(--text-low-emphasis)">{row.label}</span>
+          <Badge label={`★ ${val}`} tone={scoreTone(val)} variant="outline" size="small" />
+          {/* <span className="text-xs text-(--text-low-emphasis)">{scoreLabel(val)}</span> */}
         </div>
       ),
     },
@@ -221,10 +214,10 @@ function MonitoringCabangPage() {
       header: "Rating Fasilitas",
       accessor: "avg_premises",
       sortable: false,
-      render: (val, row) => (
+      render: (val) => (
         <div className="flex items-center gap-2">
-          <Badge label={`★ ${val}`} tone={ratingTone(row.label)} variant="outline" size="small" />
-          <span className="text-xs text-(--text-low-emphasis)">{row.label}</span>
+          <Badge label={`★ ${val}`} tone={scoreTone(val)} variant="outline" size="small" />
+          {/* <span className="text-xs text-(--text-low-emphasis)">{scoreLabel(val)}</span> */}
         </div>
       ),
     },
@@ -233,10 +226,10 @@ function MonitoringCabangPage() {
       header: "Rata-rata Rating",
       accessor: "avg_score",
       sortable: false,
-      render: (val, row) => (
+      render: (val) => (
         <div className="flex items-center gap-2">
-          <Badge label={`★ ${val}`} tone={ratingTone(row.label)} variant="outline" size="small" />
-          <span className="text-xs text-(--text-low-emphasis)">{row.label}</span>
+          <Badge label={`★ ${val}`} tone={scoreTone(val)} variant="outline" size="small" />
+          {/* <span className="text-xs text-(--text-low-emphasis)">{scoreLabel(val)}</span> */}
         </div>
       ),
     },
@@ -244,7 +237,6 @@ function MonitoringCabangPage() {
       key: "total_penilaian",
       header: "Total Penilaian",
       accessor: "total_penilaian",
-      sortable: false,
       render: (val) => (
         <span className="font-semibold text-(--text-high-emphasis)">
           {val} <span className="font-normal text-(--text-low-emphasis)">penilaian</span>
@@ -253,9 +245,10 @@ function MonitoringCabangPage() {
     },
   ];
 
+  // Klik "Detail" -> pindah halaman ke MonitoringCabangDetailPage, sambil bawa filter period aktif
   const handleOpenDetail = (row) => {
-    setSelectedBranchId(row.branch_id);
-    setIsModalDetailOpen(true);
+    const query = filterPeriod ? `?period=${encodeURIComponent(filterPeriod)}` : "";
+    navigate(`/monitoring-detailcabang/${row.branch_id}${query}`);
   };
 
   const rowActions = [{ key: "detail", label: "Detail", onClick: handleOpenDetail }];
@@ -271,7 +264,6 @@ function MonitoringCabangPage() {
             <StatCard key={s.label} {...s} useGradient loading={isLoading} />
           ))}
         </div>
-        
 
         {/* Card wrapper */}
         <div className="rounded-2xl border border-(--border) bg-(--bg)">
@@ -381,11 +373,11 @@ function MonitoringCabangPage() {
               <Table
                 columns={columns}
                 data={paginatedData}
+                loading={isLoading}
                 rowKey="branch_id"
                 selectable={false}
                 rowActions={rowActions}
                 actionsHeader="Aksi"
-                loading={isLoading}
               />
             </div>
           )}
@@ -415,18 +407,6 @@ function MonitoringCabangPage() {
           </div>
         </div>
       </div>
-
-      {/* Modal Detail */}
-      <ModalDetailMonitoringCabang
-        open={isModalDetailOpen}
-        onClose={() => {
-          setIsModalDetailOpen(false);
-          setSelectedBranchId(null);
-        }}
-        data={detailData}
-        isLoading={isLoadingDetail}
-        isError={isErrorDetail}
-      />
     </div>
   );
 }

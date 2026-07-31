@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import { useQuery, useQueries } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer, Cell,
+  Tooltip, ResponsiveContainer,
 } from "recharts";
 import { ChartBarIcon } from "@heroicons/react/24/outline";
 import {
@@ -34,10 +34,8 @@ function formatFullDate(date) {
 
 // ---------- Mapper: response API -> shape chart { time, sublabel, fullDate, avg, total, isCurrent } ----------
 // Bentuk response terkonfirmasi: { data: { dataStats: [...] } }, dan `dataStats` bisa `null`
-// kalau tidak ada data sama sekali pada rentang/tahun yang diminta.
-// Bentuk yearly belum ada contoh persis; diasumsikan mengikuti pola yang sama
-// (array `dataStats` berisi 1 entri per tahun, dengan field avg_score/total_penilaian).
-// Kalau berbeda, sesuaikan `mapYearlyResults` di bawah.
+// kalau tidak ada data sama sekali pada rentang yang diminta. Yearly sekarang menerima
+// startyear/endyear langsung (satu request untuk seluruh rentang), sama seperti daily/monthly.
 
 function mapDailyResponse(rows, today) {
   if (!Array.isArray(rows) || rows.length === 0) return [];
@@ -73,23 +71,18 @@ function mapMonthlyResponse(rows, today) {
     });
 }
 
-function mapYearlyResults(results, years, today) {
-  return results
-    .map((res, idx) => {
-      const year = years[idx];
-      const dataStats = res.data?.data?.dataStats;
-      const row = Array.isArray(dataStats) ? dataStats[0] : null;
-      if (!row) return null; // dataStats null/kosong -> tahun ini di-skip
-      return {
-        time: String(year),
-        sublabel: null,
-        fullDate: String(year),
-        avg: Number(row.avg_score ?? 0),
-        total: Number(row.total_penilaian ?? 0),
-        isCurrent: year === today.getFullYear(),
-      };
-    })
-    .filter(Boolean);
+function mapYearlyResponse(rows, today) {
+  if (!Array.isArray(rows) || rows.length === 0) return [];
+  return [...rows]
+    .sort((a, b) => a.year - b.year)
+    .map((row) => ({
+      time: String(row.year),
+      sublabel: null,
+      fullDate: String(row.year),
+      avg: Number(row.avg_score ?? 0),
+      total: Number(row.total_penilaian ?? 0),
+      isCurrent: Number(row.year) === today.getFullYear(),
+    }));
 }
 
 // ---------- Custom chart bits ----------
@@ -101,12 +94,12 @@ const CustomTooltip = ({ active, payload }) => {
     <div className="rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-lg min-w-40">
       <p className="text-xs font-medium text-gray-400 mb-2">{fullDate}</p>
       <div className="flex items-center gap-2 mb-1">
-        <span className={`text-xl font-bold ${isCurrent ? "text-orange-500" : "text-blue-500"}`}>
+        <span className="text-xl font-bold text-blue-500">
           ★ {avg}
         </span>
       </div>
       <p className="text-xs text-gray-400">{total} responden</p>
-      <p className={`text-xs font-medium mt-1 ${isCurrent ? "text-orange-500" : "text-blue-500"}`}>
+      <p className="text-xs font-medium mt-1 text-blue-500">
         {isCurrent ? "Data Berjalan" : "Rekap Final"}
       </p>
     </div>
@@ -134,10 +127,6 @@ const CustomLegend = () => (
     <div className="flex items-center gap-2">
       <span className="w-4 h-4 rounded-full bg-sky-500 shrink-0" />
       <span className="text-xs text-gray-500 font-medium">Rekap Final</span>
-    </div>
-    <div className="flex items-center gap-2">
-      <span className="w-4 h-4 rounded-full bg-orange-500 shrink-0" />
-      <span className="text-xs text-gray-500 font-medium">Data Berjalan</span>
     </div>
   </div>
 );
@@ -320,41 +309,38 @@ function CsatScoreChart({ branchid } = {}) {
   });
 
   // ── Query: Tahunan ─────────────────────────────────────────────────────
-  // getStatsYearlyService hanya menerima 1 tahun per panggilan, jadi untuk
-  // rentang tahun kita panggil sekali per tahun lalu digabung.
-  const yearsInRange = useMemo(() => {
-    const list = [];
-    for (let y = yearRangeFilter.start; y <= yearRangeFilter.end; y++) list.push(y);
-    return list;
-  }, [yearRangeFilter]);
-
-  const yearlyQueries = useQueries({
-    queries: yearsInRange.map((year) => ({
-      queryKey: ["statsYearly", year, branchid],
-      queryFn: () => getStatsYearlyService({ year, branchid }),
-      enabled: period === "yearly",
-    })),
+  // getStatsYearlyService menerima startyear/endyear langsung, jadi cukup satu
+  // request untuk seluruh rentang tahun (sama seperti pola daily/monthly).
+  const yearlyQuery = useQuery({
+    queryKey: ["statsYearly", yearRangeFilter.start, yearRangeFilter.end, branchid],
+    queryFn: () =>
+      getStatsYearlyService({
+        startyear: yearRangeFilter.start,
+        endyear: yearRangeFilter.end,
+        branchid,
+      }),
+    enabled: period === "yearly",
   });
 
   const isLoading =
     (period === "daily" && dailyQuery.isLoading) ||
     (period === "monthly" && monthlyQuery.isLoading) ||
-    (period === "yearly" && yearlyQueries.some((q) => q.isLoading));
+    (period === "yearly" && yearlyQuery.isLoading);
 
   const isError =
     (period === "daily" && dailyQuery.isError) ||
     (period === "monthly" && monthlyQuery.isError) ||
-    (period === "yearly" && yearlyQueries.some((q) => q.isError));
+    (period === "yearly" && yearlyQuery.isError);
 
   const data = useMemo(() => {
     if (period === "daily") {
       return mapDailyResponse(dailyQuery.data?.data?.dataStats, today);
     }
     if (period === "yearly") {
-      return mapYearlyResults(yearlyQueries, yearsInRange, today);
+      return mapYearlyResponse(yearlyQuery.data?.data?.dataStats, today);
     }
     return mapMonthlyResponse(monthlyQuery.data?.data?.dataStats, today);
-  }, [period, dailyQuery.data, monthlyQuery.data, yearlyQueries, yearsInRange, today]);
+  }, [period, dailyQuery.data, monthlyQuery.data, yearlyQuery.data, today]);
 
   const subtitleByPeriod = {
     daily: `${formatFullDate(dateRange.start)} – ${formatFullDate(dateRange.end)}`,
@@ -452,11 +438,7 @@ function CsatScoreChart({ branchid } = {}) {
                 tickLine={false}
               />
               <Tooltip content={<CustomTooltip />} cursor={{ fill: "transparent" }} />
-              <Bar dataKey="avg" radius={[20, 20, 20, 20]} maxBarSize={48}>
-                {data.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.isCurrent ? "#FF6900" : "#00A6F4"} />
-                ))}
-              </Bar>
+              <Bar dataKey="avg" radius={[20, 20, 20, 20]} maxBarSize={48} fill="#00A6F4" />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -465,7 +447,7 @@ function CsatScoreChart({ branchid } = {}) {
       <CustomLegend />
 
       <p className="mt-3 text-[11px] text-gray-400 leading-relaxed border-t border-gray-100 pt-3">
-        Bar berwarna biru menunjukkan rekap final, sedangkan bar oranye menunjukkan data yang sedang berjalan. Tanggal tanpa data penilaian tidak ditampilkan.
+        Bar berwarna biru menunjukkan rata-rata penilaian pada periode tersebut. Tanggal tanpa data penilaian tidak ditampilkan.
       </p>
     </div>
   );

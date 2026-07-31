@@ -119,17 +119,11 @@ function KritikSaranPage() {
               rows={7}
               maxLength={MAX_CHAR}
               placeholder="Tuliskan pengalaman Anda (opsional)"
-              className="w-full resize-none rounded-2xl border border-gray-200 px-5 py-4 text-sm focus:ring-2 focus:ring-sky-300 outline-none"
+              className="b3 w-full resize-none rounded-2xl border border-(--border) px-4 py-3 text-(--text-high-emphasis) outline-none focus:border-(--primary,#00AEEF)"
             />
-
-            <div className="mt-2 flex justify-between text-xs text-sky-500">
-              <span>
-                Maksimal {MAX_CHAR} karakter
-              </span>
-              <span>
-                {feedback.length}/{MAX_CHAR}
-              </span>
-            </div>
+            <span className="b4 self-end text-(--primary,#00AEEF)">
+              {feedback.length} / {MAX_CHAR} karakter
+            </span>
 
           <div className="flex flex-col gap-2">
             <span className="text-xs text-gray-400">Atau pilih salah satu contoh</span>

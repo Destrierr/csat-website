@@ -5,7 +5,7 @@ export async function getRiwayatPenilaianService({
   offset = 1,
 } = {}) {
   try {
-    const response = await axiosInstance.post("/v1/dashboardadmin/surveyhistory", {
+    const response = await axiosInstance.post("/v1/dashboardadmin/getsurveyhistory", {
       limit,
       offset,
     });

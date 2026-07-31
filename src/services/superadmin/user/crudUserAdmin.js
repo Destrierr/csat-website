@@ -1,6 +1,7 @@
 import axiosInstance from "../../../data/interceptor/interceptor";
 
 export async function createUserCabangService({
+  nip,
   name,
   email,
   username,
@@ -12,12 +13,15 @@ export async function createUserCabangService({
 }) {
   try {
     const formData = new FormData();
+    if (nip) formData.append("nip", nip);
+    if (photoProfile) formData.append("photoProfile", photoProfile);
+
+    // Field wajib
     formData.append("name", name);
     formData.append("email", email);
     formData.append("username", username);
     formData.append("password", password);
     formData.append("mobilenumber", mobilenumber);
-    formData.append("photoProfile", photoProfile);
     formData.append("roleid", roleid);
     formData.append("branchid", branchid);
 
@@ -71,7 +75,6 @@ export async function updateUserCabangService({
   name,
   email,
   username,
-  password,
   mobilenumber,
   status,
   roleid,
@@ -83,7 +86,6 @@ export async function updateUserCabangService({
       name,
       email,
       username,
-      password,
       mobilenumber,
       status,
       roleid,
@@ -92,6 +94,23 @@ export async function updateUserCabangService({
     return response.data;
   } catch (error) {
     throw error.response?.data || { message: "Gagal memperbarui data user" };
+  }
+}
+
+export async function ubahPasswordUserCabangService({
+  id,
+  password,
+  confirmpassword,
+}) {
+  try {
+    const response = await axiosInstance.put("/v1/dashboard/changepasswordadminbranch", {
+      id,
+      password,
+      confirmpassword,
+    });
+    return response.data;
+  } catch (error) {
+    throw error.response?.data || { message: "Gagal mengubah password user" };
   }
 }
 

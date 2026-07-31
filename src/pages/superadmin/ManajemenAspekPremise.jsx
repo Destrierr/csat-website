@@ -355,6 +355,7 @@ function ManajemenAspekPremisePage() {
               <Table
                 columns={columns}
                 data={filteredKategori}
+                loading={isLoading}
                 rowKey="id"
                 selectable={false}
                 rowActions={rowActionsAspekPremise}
@@ -428,6 +429,7 @@ function ManajemenAspekPremisePage() {
               <Table
                 columns={columns2}
                 data={filteredSubKategori}
+                loading={isLoading}
                 rowKey="id"
                 selectable={false}
                 rowActions={rowActionsKategoriPremise}

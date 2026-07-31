@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { CheckCircleIcon } from "@heroicons/react/24/solid";
+import Badge from "../badge/Badge"; 
+ 
 const colorThemes = {
   blue: {
     bg: "bg-sky-100",
@@ -79,17 +83,15 @@ function CategoryCard({
 
       {/* Badge "Dipilih" (tidak berubah) */}
       {selected && (
-        <div className="absolute top-2 right-2 z-40 flex items-center gap-2 bg-transparent border border-sky-300 text-sky-500 rounded-full pl-0.5 pr-2 py-0.5 text-[10px] sm:text-xs shadow-sm">
-          <span className="flex items-center justify-center w-3.5 h-3.5 rounded-full bg-sky-500 text-white shrink-0">
-            <svg viewBox="0 0 20 20" fill="currentColor" className="w-2 h-2">
-              <path
-                fillRule="evenodd"
-                d="M16.704 5.29a1 1 0 010 1.415l-7.09 7.09a1 1 0 01-1.414 0L4.296 9.89a1 1 0 111.414-1.414l3.196 3.196 6.383-6.382a1 1 0 011.415 0z"
-                clipRule="evenodd"
-              />
-            </svg>
-          </span>
-          Dipilih
+        <div className="absolute top-1 right-1 z-40 flex items-center gap-2">
+          <Badge
+            className="mt-1"
+            label="Dipilih"
+            icon={CheckCircleIcon}
+            tone="default"
+            variant="outline"
+            size="small"
+          />
         </div>
       )}
 

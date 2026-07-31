@@ -135,6 +135,11 @@ function PilihPetugasPage() {
     navigate(`/sapa/${branchCode}/penilaian-petugas`);
   };
 
+  const positionName = employees[0]?.position;
+  const pageTitle = positionName
+    ? `Silakan Pilih ${positionName} yang Melayani Anda`
+    : "Silakan Pilih Petugas yang Melayani Anda";
+
   if (!currentCategoryId) return null;
 
   return (
@@ -145,7 +150,7 @@ function PilihPetugasPage() {
         <div className="w-full bg-white rounded-3xl shadow-sm p-6 sm:p-8 flex flex-col gap-6">
           <div className="flex flex-col items-center gap-3 text-center">
             <h3 className="text-xl sm:text-2xl font-bold text-gray-900">
-              Silakan Pilih Petugas yang Melayani Anda
+              {pageTitle}
             </h3>
             <div className="mt-2 mb-2 inline-flex items-center gap-1.5 bg-sky-50 text-sky-500 text-xs font-medium px-3 py-1 rounded-full border border-sky-500">
               <InformationCircleIcon className="w-4 h-4" />

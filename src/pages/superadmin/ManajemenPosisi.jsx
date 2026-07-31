@@ -221,6 +221,7 @@ function ManajemenPosisiPage() {
               <Table
                 columns={columns}
                 data={filteredWithNumber}
+                loading={isLoading}
                 rowKey="id"
                 selectable={false}
                 rowActions={rowActions}

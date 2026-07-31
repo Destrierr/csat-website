@@ -395,6 +395,7 @@ function DaftarPertanyaanTab({ pendingStatusFilter, onConsumePendingStatusFilter
         <Table
           columns={columns}
           data={paginatedData}
+          loading={isLoading}
           rowKey="id"
           selectable={false}
           rowActions={rowActions}

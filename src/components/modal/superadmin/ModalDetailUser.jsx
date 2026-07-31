@@ -77,14 +77,8 @@ function ModalDetailUser({ open, onClose, data }) {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-end justify-between gap-2.5">
               <h4 className="text-(--text-high-emphasis)">{data.name}</h4>
-              <Badge
-                label={isActive ? "Aktif" : "Nonaktif"}
-                tone={isActive ? "success" : "neutral"}
-                variant="outline"
-                size="small"
-              />
             </div>
             <div className="flex items-center gap-2 text-(--text-medium-emphasis)">
               <BriefcaseIcon className="h-4 w-4 text-blue-500 shrink-0" />

@@ -7,7 +7,6 @@ import {
   RocketLaunchIcon,
   InformationCircleIcon,
   ArrowDownTrayIcon,
-  SparklesIcon,
 } from "@heroicons/react/24/outline";
 import Topbar from "../../components/topbar/Topbar";
 import Alert from "../../components/alert/Alert";
@@ -19,6 +18,7 @@ import {
   getImageBarcodeService,
   createQrCodeService,
 } from "../../services/admin/crudQrcode";
+import QrIllustration from "../../assets/qr.svg";
 
 // Kartu fitur kecil (Scan Instan, Siap Dicetak, Mudah Ditempatkan, Akses Cepat)
 function FeatureCard({ icon: Icon, title, description }) {
@@ -93,8 +93,68 @@ function ManajemenQrcodePage() {
     }
   };
 
+  // Cetak semua QR code sekaligus dalam satu halaman print,
+  // menggantikan tombol cetak per-card yang sebelumnya ada di QrCodeCard.
   const handlePrintQr = () => {
-    window.print();
+    const printableItems = qrList.filter((item) => imageUrls[item.id]);
+    if (printableItems.length === 0) {
+      showAlert("warning", "Belum ada QR", "Tidak ada QR code yang siap dicetak.");
+      return;
+    }
+
+    const printWindow = window.open("", "_blank", "width=800,height=900");
+    if (!printWindow) return;
+
+    const cardsHtml = printableItems
+      .map(
+        (item) => `
+          <div class="qr-card">
+            <h2>${item.branchname}</h2>
+            <p>QR Code Survey SAPA</p>
+            <img src="${imageUrls[item.id]}" alt="QR Code ${item.branchname}" />
+          </div>
+        `
+      )
+      .join("");
+
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>QR Code Cabang</title>
+          <style>
+            body {
+              margin: 0;
+              padding: 24px;
+              font-family: sans-serif;
+              text-align: center;
+            }
+            .grid {
+              display: flex;
+              flex-wrap: wrap;
+              justify-content: center;
+              gap: 24px;
+            }
+            .qr-card {
+              width: 280px;
+              page-break-inside: avoid;
+            }
+            .qr-card h2 { margin-bottom: 4px; font-size: 16px; }
+            .qr-card p { margin-top: 0; color: #666; font-size: 12px; }
+            .qr-card img { width: 240px; height: 240px; margin: 16px 0; }
+          </style>
+        </head>
+        <body>
+          <div class="grid">${cardsHtml}</div>
+          <script>
+            window.onload = function () {
+              window.print();
+              window.onafterprint = function () { window.close(); };
+            };
+          </script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
   };
 
   const handleSavePdfQr = () => {
@@ -122,17 +182,15 @@ function ManajemenQrcodePage() {
 
       <div className="flex-1 overflow-y-auto bg-(--bg-page) px-8 py-7">
         {/* Header: judul + deskripsi + ilustrasi */}
-        <div className="mb-6 flex items-center justify-between overflow-hidden rounded-2xl border border-(--border) bg-(--bg) px-8 py-7">
+        <div className="mb-6 flex items-center justify-between overflow-hidden rounded-2xl border border-(--color-primary-300) bg-(--color-primary-50) px-8 py-7">
           <div>
             <h3 className="font-bold text-(--text-high-emphasis)">Cetak QR Code</h3>
             <p className="b4 mt-1 max-w-xl text-(--text-medium-emphasis)">
               QR Code ini akan mengarahkan nasabah ke halaman penilaian sesuai cabang yang dipilih.
             </p>
           </div>
-          <div className="relative hidden h-24 w-24 shrink-0 items-center justify-center rounded-3xl bg-(--color-primary-50) sm:flex">
-            <SparklesIcon className="absolute -top-2 -left-2 h-5 w-5 text-amber-400" />
-            <SparklesIcon className="absolute -bottom-1 -right-1 h-4 w-4 text-amber-400" />
-            <QrCodeIcon className="h-11 w-11 text-(--primary,#00AEEF)" />
+          <div className="relative hidden shrink-0 items-center justify-center sm:flex">
+            <img src={QrIllustration} alt="QR Code" className="h-24 w-24" />
           </div>
         </div>
 
@@ -171,7 +229,7 @@ function ManajemenQrcodePage() {
                   />
                 </div>
 
-                {/* QR Code — tidak diubah, hanya dibungkus grid tengah */}
+                {/* QR Code — tombol cetak per-card sudah dihapus, kini hanya menampilkan kartu */}
                 <div className="flex flex-wrap justify-center gap-6">
                   {qrList.map((item) => (
                     <QrCodeCard
@@ -201,7 +259,7 @@ function ManajemenQrcodePage() {
               </div>
 
               {/* Info box */}
-              <div className="mt-8 flex items-start gap-3 rounded-2xl border border-(--primary,#00AEEF) bg-(--color-primary-50) px-5 py-4">
+              <div className="mt-8 flex items-start gap-3 rounded-xl border border-(--primary,#00AEEF) bg-(--color-primary-50) px-5 py-4">
                 <InformationCircleIcon className="h-5 w-5 shrink-0 text-(--primary,#00AEEF)" />
                 <div>
                   <p className="b3 font-semibold text-(--text-high-emphasis)">Info</p>
@@ -210,28 +268,6 @@ function ManajemenQrcodePage() {
                   </p>
                 </div>
               </div>
-
-              {/* Tombol aksi */}
-              {/* <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                <Button
-                  variant="secondary"
-                  size="medium"
-                  leftIcon={ArrowDownTrayIcon}
-                  onClick={handleSavePdfQr}
-                  className="flex-1"
-                >
-                  Simpan PDF
-                </Button>
-                <Button
-                  variant="primary"
-                  size="medium"
-                  leftIcon={PrinterIcon}
-                  onClick={handlePrintQr}
-                  className="flex-1"
-                >
-                  Cetak Sekarang
-                </Button>
-              </div> */}
             </>
           ) : (
             <div className="flex justify-center">
@@ -246,6 +282,31 @@ function ManajemenQrcodePage() {
               />
             </div>
           )}
+
+          {/* Tombol aksi — dipindahkan ke sini, tepat di bawah banner info */}
+            {hasQr && (
+              <div className="mb-6 mt-6 flex flex-col gap-3 sm:flex-row">
+                {/* <Button
+                  variant="secondary"
+                  size="medium"
+                  leftIcon={ArrowDownTrayIcon}
+                  onClick={handleSavePdfQr}
+                  className="flex-1"
+                >
+                  Simpan PDF
+                </Button> */}
+                <Button
+                  variant="primary"
+                  size="medium"
+                  leftIcon={PrinterIcon}
+                  onClick={handlePrintQr}
+                  className="flex-1"
+                >
+                  Cetak Sekarang
+                </Button>
+              </div>
+            )}
+
         </div>
       </div>
     </div>

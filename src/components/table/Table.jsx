@@ -2,11 +2,14 @@ import { useMemo, useRef, useState } from "react";
 import {
 	ChevronDownIcon,
 	ChevronUpIcon,
+} from "@heroicons/react/24/outline";
+import {
 	EyeIcon,
 	PencilSquareIcon,
 	PlusIcon,
 	TrashIcon,
-} from "@heroicons/react/24/outline";
+	KeyIcon,
+} from "@heroicons/react/24/solid";
 import { AnimatePresence, motion } from "framer-motion";
 import Checkbox from "../checkbox/Checkbox";
 import Button from "../button/Button";
@@ -78,28 +81,37 @@ function SortIndicator({ direction }) {
 	);
 }
 
+// Ikon solid (filled) + background pastel bulat permanen (bukan cuma saat hover),
+// mengikuti referensi desain: biru = detail, oranye = update, merah = delete.
 const ACTION_CONFIG_MAP = {
 	create: {
 		icon: PlusIcon,
 		variant: "primary",
-		className: "!rounded-xl shadow-sm",
+		className: "!rounded-full",
 	},
 	update: {
 		icon: PencilSquareIcon,
 		variant: "secondary",
-		className: "!rounded-xl shadow-sm",
+		className:
+			"!rounded-full !border-0 !bg-orange-50 !text-orange-500 hover:!bg-orange-100 dark:!bg-orange-950/40 dark:!text-orange-400",
 	},
 	detail: {
 		icon: EyeIcon,
-		variant: "tertiary",
+		variant: "secondary",
 		className:
-			"!rounded-xl !border !border-(--border) !bg-(--bg) !text-(--text-high-emphasis) hover:!bg-(--color-primary-50) dark:hover:!bg-slate-600 dark:hover:!border-slate-500 shadow-sm",
+			"!rounded-full !border-0 !bg-blue-50 !text-blue-500 hover:!bg-blue-100 dark:!bg-blue-950/40 dark:!text-blue-400",
+	},
+	password: {
+		icon: KeyIcon,
+		variant: "secondary",
+		className:
+			"!rounded-full !border-0 !bg-indigo-50 !text-indigo-500 hover:!bg-indigo-100 dark:!bg-indigo-950/40 dark:!text-indigo-400",
 	},
 	delete: {
 		icon: TrashIcon,
 		variant: "secondary",
 		className:
-			"!rounded-xl !border-(--color-error-300) !text-(--text-error) hover:!bg-(--color-error-100) dark:hover:!bg-red-900 dark:hover:!border-red-700 shadow-sm",
+			"!rounded-full !border-0 !bg-red-50 !text-red-500 hover:!bg-red-100 dark:!bg-red-950/40 dark:!text-red-400",
 	},
 };
 
@@ -116,19 +128,106 @@ function ActionButton({ action, row }) {
 			type="button"
 			onClick={(event) => action.onClick?.(row, event)}
 			variant={variant}
-			size="small"
+			size="medium"
 			iconOnly
 			icon={Icon}
 			aria-label={`${accessibleLabel} ${row.id ?? row.key ?? "row"}`}
-			className={cn("rounded-lg", className)}
+			className={cn("rounded-full", className)}
 		/>
 	);
 }
+
+	function Skeleton({
+		className = "",
+	}) {
+		return (
+			<div
+				className={cn(
+					"rounded-md bg-gradient-to-r from-slate-200 via-slate-100 to-slate-200 dark:from-slate-700 dark:via-slate-600 dark:to-slate-700 bg-[length:200%_100%] animate-shimmer",
+					className,
+				)}
+			/>
+		);
+	}
+
+	function SkeletonRow({
+		columns,
+		selectable,
+		showActions,
+		actionColumnWidth,
+	}) {
+		return (
+			<tr className="border-b border-(--border)">
+				{selectable && (
+					<td className="px-4 py-3">
+						<Skeleton className="h-5 w-5 rounded" />
+					</td>
+				)}
+
+				{columns.map((column) => (
+					<td key={column.key} className="px-4 py-3">
+						<Skeleton className="h-4 w-full" />
+					</td>
+				))}
+
+				{showActions && (
+					<td
+						className="sticky right-0 bg-(--bg) px-4 py-3"
+						style={{
+							width: `${actionColumnWidth}px`,
+							minWidth: `${actionColumnWidth}px`,
+						}}
+					>
+						<div className="flex justify-end gap-2">
+							<Skeleton className="h-8 w-8 rounded-lg" />
+							<Skeleton className="h-8 w-8 rounded-lg" />
+						</div>
+					</td>
+				)}
+			</tr>
+		);
+	}
+
+	function SkeletonCard({
+		columns,
+		selectable,
+		showActions,
+	}) {
+		return (
+			<div className="rounded-2xl border border-(--border) bg-(--bg) p-4">
+				{selectable && (
+					<div className="mb-3 flex justify-end">
+						<Skeleton className="h-5 w-5 rounded" />
+					</div>
+				)}
+
+				<div className="space-y-3">
+					{columns.map((column) => (
+						<div
+							key={column.key}
+							className="grid grid-cols-[96px_1fr] gap-3"
+						>
+							<Skeleton className="h-4 w-20" />
+							<Skeleton className="h-4 w-full" />
+						</div>
+					))}
+
+					{showActions && (
+						<div className="flex gap-2 pt-3">
+							<Skeleton className="h-8 w-8 rounded-lg" />
+							<Skeleton className="h-8 w-8 rounded-lg" />
+						</div>
+					)}
+				</div>
+			</div>
+		);
+	}
 
 function Table({
 	className = "",
 	columns = [],
 	data = [],
+	loading = false,
 	displayCount,
 	rowKey = "id",
 	selectable = true,
@@ -395,7 +494,31 @@ function Table({
 						</thead>
 
 						<tbody>
-							{visibleRows.map((row) => {
+							{loading ? (
+								Array.from({ length: 6 }).map((_, index) => (
+									<SkeletonRow
+										key={index}
+										columns={resolvedColumns}
+										selectable={selectable}
+										showActions={showActions}
+										actionColumnWidth={actionColumnWidth}
+									/>
+								))
+							) : visibleRows.length === 0 ? (
+								<tr>
+									<td
+										colSpan={
+											resolvedColumns.length +
+											(selectable ? 1 : 0) +
+											(showActions ? 1 : 0)
+										}
+										className="py-12 text-center text-(--text-low-emphasis)"
+									>
+										Tidak ada data
+									</td>
+								</tr>
+							) : (
+								visibleRows.map((row) => {
 								const key = String(row[rowKey]);
 								const checked = selectedSet.has(key);
 
@@ -442,14 +565,29 @@ function Table({
 										) : null}
 									</tr>
 								);
-							})}
+							  })
+    						)}
 						</tbody>
 					</table>
 				</div>
 			</div>
 
 			<div className="grid gap-3 md:hidden">
-				{visibleRows.map((row) => {
+			{loading ? (
+				Array.from({ length: 4 }).map((_, index) => (
+					<SkeletonCard
+						key={index}
+						columns={resolvedColumns}
+						selectable={selectable}
+						showActions={showActions}
+					/>
+				))
+			) : visibleRows.length === 0 ? (
+				<div className="rounded-xl border border-(--border) bg-(--bg) p-8 text-center text-(--text-low-emphasis)">
+					Tidak ada data
+				</div>
+			) : (
+				visibleRows.map((row) => {
 					const key = String(row[rowKey]);
 					const checked = selectedSet.has(key);
 
@@ -494,9 +632,10 @@ function Table({
 							</div>
 						</article>
 					);
-				})}
-			</div>
+				})
+			)}
 		</div>
+	</div>
 	);
 }
 

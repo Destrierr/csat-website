@@ -1,6 +1,6 @@
+import { useNavigate, useLocation } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDownIcon, 
           ChevronRightIcon, 
@@ -14,7 +14,8 @@ import { ChevronDownIcon,
           QuestionMarkCircleIcon,
           QrCodeIcon,
           ClockIcon,
-          ChatBubbleBottomCenterTextIcon
+          ChatBubbleBottomCenterTextIcon,
+          Cog6ToothIcon,
          } from "@heroicons/react/24/outline";
 import { logoutService } from "../../services/auth/auth";
 import useAppStore from "../../data/store/useAppStore";
@@ -45,6 +46,9 @@ const IconPosisi = (props) => (
 const IconPertanyaan = (props) => (
   <QuestionMarkCircleIcon className="h-5 w-5" />
 );
+const IconPengaturan = (props) => (
+  <Cog6ToothIcon className="h-5 w-5" />
+);
 const IconQr = (props) => (
   <QrCodeIcon className="h-5 w-5" />
 );
@@ -70,6 +74,7 @@ export const navItems = [
   { key: "riwayat-penilaian", label: "Riwayat Penilaian",   icon: IconRiwayat,  path: "/riwayat-penilaian",  roles: ["admin"] },
   { key: "manajemen-pegawai", label: "Manajemen Pegawai",   icon: IconPegawai,  path: "/manajemen-pegawai",  roles: ["admin"] },
   { key: "manajemen-qr", label: "Manajemen QR Sapa",   icon: IconQr,         path: "/manajemen-qr",          roles: ["admin"] },
+  { key: "pengaturan-sandi", label: "Pengaturan", icon: IconPengaturan, path: "/pengaturan-sandi", roles: ["admin"] },
   {
     key: "pertanyaan",
     label: "Manajemen Pertanyaan",
@@ -77,6 +82,7 @@ export const navItems = [
     path: "/pertanyaan",
     roles: ["superadmin"],
   },
+  { key: "pengaturan", label: "Pengaturan", icon: IconPengaturan, path: "/pengaturan", roles: ["superadmin"] },
 ];
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -91,33 +97,66 @@ function toSet(value) {
   return new Set([value]);
 }
 
+function findActiveKey(items, pathname) {
+  for (const item of items) {
+    if (item.path === pathname) {
+      return item.key;
+    }
+
+    if (item.children?.length) {
+      const childKey = findActiveKey(item.children, pathname);
+
+      if (childKey) {
+        return childKey;
+      }
+    }
+  }
+
+  return null;
+}
+
+function findParentKey(items, childKey) {
+  for (const item of items) {
+    if (item.children?.some(child => child.key === childKey)) {
+      return item.key;
+    }
+
+    const parent = findParentKey(item.children || [], childKey);
+
+    if (parent) {
+      return parent;
+    }
+  }
+
+  return null;
+}
+
 // ── Component ──────────────────────────────────────────────────────────────
 function Sidebar({
-  className = "",
-  items, // ← hapus default = navItems, biarkan undefined dulu
-  isCollapsed,
-  logo,
-  collapsedLogo,
-  logoSrc,
-  collapsedLogoSrc,
-  logoAlt = "Bank Sumsel Babel",
-  activeKey,
-  defaultActiveKey,
-  onActiveChange,
-  expandedKeys,
-  defaultExpandedKeys = [],
-  onExpandedChange,
-  width = "100%",
-  collapsedWidth = "80px",
-  ariaLabel = "Sidebar navigation",
+    className = "",
+    items,
+    isCollapsed,
+    logo,
+    collapsedLogo,
+    logoSrc,
+    collapsedLogoSrc,
+    logoAlt = "Bank Sumsel Babel",
+    onActiveChange,
+    expandedKeys,
+    defaultExpandedKeys = [],
+    onExpandedChange,
+    width = "100%",
+    collapsedWidth = "80px",
+    ariaLabel = "Sidebar navigation",
 }) {
-  const isActiveControlled   = activeKey !== undefined;
+
   const isExpandedControlled = expandedKeys !== undefined;
   const popupRef   = useRef(null);
   const triggerRef = useRef(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const role = useAppStore((state) => state.role);
   const clearAll = useAppStore((state) => state.clearAll);
@@ -129,10 +168,13 @@ function Sidebar({
 
   const [openPopoverKey, setOpenPopoverKey] = useState(null);
   const [popoverPos,     setPopoverPos]     = useState(null);
-  const [internalActiveKey,    setInternalActiveKey]    = useState(defaultActiveKey ?? filteredItems[0]?.key);
   const [internalExpandedKeys, setInternalExpandedKeys] = useState(toSet(defaultExpandedKeys));
 
-  const resolvedActiveKey    = isActiveControlled   ? activeKey    : internalActiveKey;
+  const resolvedActiveKey = useMemo(
+  () => findActiveKey(filteredItems, location.pathname),
+  [filteredItems, location.pathname]
+);
+
   const resolvedExpandedKeys = useMemo(
     () => (isExpandedControlled ? toSet(expandedKeys) : internalExpandedKeys),
     [expandedKeys, internalExpandedKeys, isExpandedControlled],
@@ -140,20 +182,6 @@ function Sidebar({
 
   const resolvedLogoNode = isCollapsed ? collapsedLogo ?? logo : logo ?? collapsedLogo;
   const resolvedLogoSrc  = isCollapsed ? collapsedLogoSrc ?? logoSrc : logoSrc ?? collapsedLogoSrc;
-
-  const parentByChildKey = useMemo(() => {
-  const mapping = new Map();
-  filteredItems.forEach((item) => {  
-    if (!Array.isArray(item.children)) return;
-    item.children.forEach((child) => mapping.set(child.key, item.key));
-  });
-  return mapping;
-}, [filteredItems]); 
-
-  const setActive = (key, item) => {
-    if (!isActiveControlled) setInternalActiveKey(key);
-    onActiveChange?.(key, item);
-  };
 
   const setExpanded = (nextSet, item) => {
     if (!isExpandedControlled) setInternalExpandedKeys(nextSet);
@@ -177,21 +205,27 @@ function Sidebar({
     const hasChildren = Array.isArray(item.children) && item.children.length > 0;
     if (hasChildren) {
       isCollapsed ? openCollapsedPopover(event, item) : toggleExpanded(item.key, item);
-      setActive(item.key, item);
-      if (item.path) navigate(item.path); // ← navigate ke halaman utama
+      onActiveChange?.(item.key, item);
+        if (item.path)
+            navigate(item.path);
       return;
     }
-    setActive(item.key, item);
+    onActiveChange?.(item.key, item);
+
     setOpenPopoverKey(null);
     setPopoverPos(null);
-    if (item.path) navigate(item.path);
+
+    if (item.path) {
+        navigate(item.path);
+    }
   };
 
   const handleChildClick = (parentItem, childItem) => {
-    setActive(childItem.key, childItem);
+    onActiveChange?.(childItem.key, childItem);
     if (isCollapsed) { setOpenPopoverKey(null); setPopoverPos(null); }
     if (!isCollapsed && !resolvedExpandedKeys.has(parentItem.key)) toggleExpanded(parentItem.key, parentItem);
-    if (childItem.path) navigate(childItem.path); // ← navigate ke sub halaman
+    if (childItem.path)
+    navigate(childItem.path);
   };
 
   // Tombol "Keluar" di footer cuma membuka modal konfirmasi
@@ -239,14 +273,26 @@ function Sidebar({
   }, [isCollapsed]);
 
   useEffect(() => {
-    const parentKey = parentByChildKey.get(resolvedActiveKey);
-    if (!parentKey || isCollapsed || isExpandedControlled) return;
+    if (!resolvedActiveKey) return;
+    if (isCollapsed) return;
+    if (isExpandedControlled) return;
+
+    const parentKey = findParentKey(filteredItems, resolvedActiveKey);
+
+    if (!parentKey) return;
+
     if (!internalExpandedKeys.has(parentKey)) {
-      const nextSet = new Set(internalExpandedKeys);
-      nextSet.add(parentKey);
-      setInternalExpandedKeys(nextSet);
+        const next = new Set(internalExpandedKeys);
+        next.add(parentKey);
+        setInternalExpandedKeys(next);
     }
-  }, [resolvedActiveKey, parentByChildKey, isCollapsed, isExpandedControlled, internalExpandedKeys]);
+}, [
+    resolvedActiveKey,
+    filteredItems,
+    isCollapsed,
+    isExpandedControlled,
+    internalExpandedKeys
+]);
 
   return (
     <nav

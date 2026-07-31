@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Outlet } from "react-router-dom";
 import Sidebar from "../components/sidebar/Sidebar";
 import logoBank from "../assets/bank sumsel babel.svg";
+import logoWave from "../assets/sb-bsb.svg";
 
 function AppLayout() {
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -18,7 +19,7 @@ function AppLayout() {
           width="260px"
           collapsedWidth="80px"
           logoSrc={logoBank}
-          collapsedLogoSrc={logoBank}
+          collapsedLogoSrc={logoWave}
         />
 
         {/* Collapse toggle */}

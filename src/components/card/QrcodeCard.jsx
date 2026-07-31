@@ -1,4 +1,5 @@
-import { QrCodeIcon, ArrowPathIcon, PrinterIcon } from "@heroicons/react/24/outline";
+import { QrCodeIcon, ArrowPathIcon } from "@heroicons/react/24/outline";
+import BsbSapaIllustration from "../../assets/BSBSapa.svg";
 
 function QrCodeCard({
   branchName,
@@ -9,48 +10,6 @@ function QrCodeCard({
   onGenerate,
   generating = false,
 }) {
-  const handlePrint = () => {
-    if (!qrImageUrl) return;
-
-    const printWindow = window.open("", "_blank", "width=400,height=500");
-    if (!printWindow) return;
-
-    printWindow.document.write(`
-      <html>
-        <head>
-          <title>QR Code - ${branchName}</title>
-          <style>
-            body {
-              margin: 0;
-              display: flex;
-              flex-direction: column;
-              align-items: center;
-              justify-content: center;
-              min-height: 100vh;
-              font-family: sans-serif;
-              text-align: center;
-            }
-            h2 { margin-bottom: 4px; }
-            p { margin-top: 0; color: #666; font-size: 12px; }
-            img { width: 280px; height: 280px; margin: 16px 0; }
-          </style>
-        </head>
-        <body>
-          <h2>${branchName}</h2>
-          <p>QR Code Survey SAPA</p>
-          <img src="${qrImageUrl}" alt="QR Code ${branchName}" />
-          <script>
-            window.onload = function () {
-              window.print();
-              window.onafterprint = function () { window.close(); };
-            };
-          </script>
-        </body>
-      </html>
-    `);
-    printWindow.document.close();
-  };
-
   return (
     <div className="w-full max-w-xs bg-white border border-gray-100 rounded-3xl p-5 flex flex-col items-center gap-4 shadow-sm">
       <div className="w-full text-center">
@@ -60,6 +19,7 @@ function QrCodeCard({
         <p className="text-xs text-gray-400">QR Code Survey SAPA</p>
       </div>
 
+      {/* Gambar QR */}
       <div className="w-full aspect-square rounded-2xl bg-sky-50 flex items-center justify-center overflow-hidden">
         {loading ? (
           <div className="flex flex-col items-center gap-2 text-sky-400">
@@ -85,7 +45,13 @@ function QrCodeCard({
         )}
       </div>
 
-      {!hasGenerated ? (
+      {/* Ilustrasi BSB Sapa — tetap di bawah gambar QR */}
+      <div className="h-16 w-16 overflow-hidden flex items-center justify-center">
+        <img src={BsbSapaIllustration} alt="QR Code" />
+      </div>
+
+      {/* Tombol cetak per-card sudah dipindahkan ke halaman (di bawah banner info) */}
+      {!hasGenerated && (
         <button
           type="button"
           onClick={onGenerate}
@@ -94,16 +60,6 @@ function QrCodeCard({
         >
           <QrCodeIcon className="w-4 h-4" />
           {generating ? "Memproses..." : "Generate QR Code"}
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={handlePrint}
-          disabled={!qrImageUrl}
-          className="w-full py-2.5 rounded-full text-sm font-semibold flex items-center justify-center gap-2 bg-sky-500 text-white hover:bg-sky-600 active:scale-[0.99] transition-all disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          <PrinterIcon className="w-4 h-4" />
-          Cetak QR Code
         </button>
       )}
     </div>

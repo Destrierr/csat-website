@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   InformationCircleIcon,
@@ -53,17 +53,27 @@ function PilihFasilitasPage() {
   const queue = useSurveyStore((s) => s.queue);
   const setSelectedFacilities = useSurveyStore((s) => s.setSelectedFacilities);
   const completeCurrentCategory = useSurveyStore((s) => s.completeCurrentCategory);
+  const selectedCategories = useSurveyStore((s) => s.selectedCategories);
 
   const [selected, setSelected] = useState([]);
   const [facilities, setFacilities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const isNavigatingAwayRef = useRef(false);
 
   useEffect(() => {
+    if (isNavigatingAwayRef.current) return;
     if (queue[0] !== "fasilitas") {
       navigate(`/sapa/${branchCode}`, { replace: true });
     }
   }, [queue, branchCode, navigate]);
+
+  // useEffect(() => {
+  //   if (queue[0] !== "fasilitas") {
+  //     navigate(`/sapa/${branchCode}`, { replace: true });
+  //   }
+  // }, [queue, branchCode, navigate]);
+  
 
   useEffect(() => {
   if (queue[0] !== "fasilitas") return;
@@ -88,6 +98,7 @@ function PilihFasilitasPage() {
             };
           });
         setFacilities(mapped);
+        setSelected(mapped.map((item) => item.id)); 
       }
     } catch (err) {
       if (isMounted) setError(err);
@@ -109,15 +120,33 @@ function PilihFasilitasPage() {
 
   const isValid = selected.length > 0;
 
-  const handleSkip = () => {
-    completeCurrentCategory();
-    const updatedQueue = useSurveyStore.getState().queue;
-    navigateToQueueFront(navigate, branchCode, updatedQueue);
-  };
+  const isOnlyFacilitySelected = selectedCategories.length === 1 && selectedCategories[0] === "fasilitas";
 
-  const handleStart = () => {
+  // const handleSkip = () => {
+  //   completeCurrentCategory();
+  //   navigate(`/sapa/${branchCode}/kritik-saran`);
+  // };
+
+  const handleBack = () => {
+  navigate(-1);
+};
+
+  const handleSkip = () => {
+  isNavigatingAwayRef.current = true;
+  completeCurrentCategory();
+  navigate(`/sapa/${branchCode}/kritik-saran`);
+};
+
+//   const handleStart = () => {
+//   const selectedObjects = facilities.filter((f) => selected.includes(f.id));
+//   setSelectedFacilities(selectedObjects); // array of { id, title, ... }
+//   navigate(`/sapa/${branchCode}/penilaian-fasilitas`);
+// };
+
+const handleStart = () => {
+  isNavigatingAwayRef.current = true;
   const selectedObjects = facilities.filter((f) => selected.includes(f.id));
-  setSelectedFacilities(selectedObjects); // array of { id, title, ... }
+  setSelectedFacilities(selectedObjects);
   navigate(`/sapa/${branchCode}/penilaian-fasilitas`);
 };
 
@@ -136,9 +165,13 @@ function PilihFasilitasPage() {
               Bagian ini bersifat opsional dan membantu kami
               meningkatkan kenyamanan layanan.
             </p>
-            <div className="mt-4 mb-6 inline-flex items-center gap-1.5 bg-sky-50 text-sky-500 text-xs font-medium px-3 py-1 rounded-full border border-sky-500">
+            {/* <div className="mt-4 inline-flex items-center gap-1.5 bg-sky-50 text-sky-500 text-xs font-medium px-3 py-1 rounded-full border border-sky-500">
               <InformationCircleIcon className="w-4 h-4" />
               Anda dapat memilih lebih dari 1 fasilitas
+            </div> */}
+            <div className="mt-4 mb-4 inline-flex items-center gap-1.5 bg-sky-50 text-sky-500 text-xs font-medium px-3 py-1 rounded-full border border-sky-500">
+              <InformationCircleIcon className="w-4 h-4" />
+              Semua fasilitas telah dipilih, batalkan pilihan fasilitas yang tidak ingin dinilai. Anda dapat menilai lebih dari 1 fasilitas
             </div>
           </div>
 
@@ -168,9 +201,15 @@ function PilihFasilitasPage() {
             </div>
           )}
           <div className="grid grid-cols-2 gap-4 mt-2">
-            <Button className="w-full" variant="secondary" size="medium" onClick={handleSkip}>
-              Lewati Penilaian
-            </Button>
+            {isOnlyFacilitySelected ? (
+              <Button className="w-full" variant="secondary" size="medium" onClick={handleBack}>
+                Kembali
+              </Button>
+            ) : (
+              <Button className="w-full" variant="secondary" size="medium" onClick={handleSkip}>
+                Lewati Penilaian
+              </Button>
+            )}
             <Button
               className="w-full"
               disabled={!isValid}

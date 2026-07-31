@@ -132,11 +132,11 @@ function ModalConfirm({
             {cancelText}
           </Button>
           <Button
-            variant={tone === "error" ? "secondary" : "primary"}
+            variant={tone === "primary" ? "primary" : "primary"}
             size="medium"
             onClick={onConfirm}
             disabled={loading}
-            className={tone === "error" ? "border-(--color-error-300)! text-(--text-error)! hover:bg-(--color-error-100)!" : ""}
+            className={tone === "primary" ? "border-(--color-error-300)! text-(--text-error)! hover:bg-(--color-error-100)!" : ""}
           >
             {loading ? "Memproses..." : confirmText}
           </Button>

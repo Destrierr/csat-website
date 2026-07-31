@@ -26,11 +26,12 @@ import { useDebounce } from "../../data/hooks/useDebounce";
 import { getDetailCommentService } from "../../services/superadmin/dashboard/dashboardSuperadmin";
 import { getCabangService } from "../../services/superadmin/cabang/crudCabang";
 
+// Filter periode — value disamakan dengan format yang dipakai di halaman Monitoring Cabang (contoh: "7 days")
 const periodOptions = [
-  { label: "7 Hari terakhir", value: "7D" },
-  { label: "30 Hari terakhir", value: "30D" },
-  { label: "60 Hari terakhir", value: "60D" },
-  { label: "90 Hari terakhir", value: "90D" },
+  { label: "7 Hari terakhir", value: "7 days" },
+  { label: "30 Hari terakhir", value: "30 days" },
+  { label: "60 Hari terakhir", value: "60 days" },
+  { label: "90 Hari terakhir", value: "90 days" },
 ];
 
 const COMMENT_LIMIT = 10;
@@ -52,7 +53,7 @@ function MonitoringKritikSaranPage() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 400);
   const [filterCabang, setFilterCabang] = useState("");
-  const [filterPeriod, setFilterPeriod] = useState("7D");
+  const [filterPeriod, setFilterPeriod] = useState(null);
   const [commentPage, setCommentPage] = useState(1);
 
   // Dropdown cabang
@@ -81,7 +82,7 @@ function MonitoringKritikSaranPage() {
         offset: commentPage,
         comment: debouncedSearch || "ALL",
         branchcode: filterCabang || "ALL",
-        period: filterPeriod || "7D",
+        period: filterPeriod || "",
       }),
     placeholderData: keepPreviousData,
   });
@@ -177,19 +178,21 @@ function MonitoringKritikSaranPage() {
                   setCommentPage(1);
                 }}
                 placeholder="Semua Cabang"
-                width="260px"
+                width="190px"
               />
-              <Dropdown
-                options={periodOptions}
-                value={filterPeriod}
-                onChange={(option) => {
-                  setFilterPeriod(option ? option.value : "7D");
-                  setCommentPage(1);
-                }}
-                placeholder="Pilih Periode"
-                width="180px"
-                size="medium"
-              />
+              <div className="shrink-0">
+                <Dropdown
+                  options={periodOptions}
+                  value={filterPeriod}
+                  onChange={(option) => {
+                    setFilterPeriod(option ? option.value : null);
+                    setCommentPage(1);
+                  }}
+                  placeholder="Semua Periode"
+                  width="190px"
+                  size="medium"
+                />
+              </div>
             </div>
 
             <Button

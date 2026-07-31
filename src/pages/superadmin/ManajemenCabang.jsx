@@ -187,26 +187,20 @@ function ManajemenCabangPage() {
   };
 
   const handleUpdateCabang = async (form) => {
-    try {
-      await updateCabangService({
-        id: form.id,
-        code: form.code,
-        name: form.name,
-        address: form.address,
-        mobilenumber: form.mobilenumber,
-        status: form.status,
-      });
-      showAlert("success", "Berhasil", "Data cabang berhasil diperbarui.");
-      queryClient.invalidateQueries({ queryKey: ["branches"] });
-      setIsModalEditOpen(false);
-    } catch (err) {
-      showAlert(
-        "warning",
-        "Gagal memperbarui cabang",
-        err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
-      );
-    }
-  };
+  try {
+    await updateCabangService(form);
+
+    showAlert("success", "Berhasil", "Data cabang berhasil diperbarui.");
+    queryClient.invalidateQueries({ queryKey: ["branches"] });
+    setIsModalEditOpen(false);
+  } catch (err) {
+    showAlert(
+      "warning",
+      "Gagal memperbarui cabang",
+      err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+    );
+  }
+};
 
   const handleDeleteCabang = async () => {
     if (!deleteTarget) return;
@@ -298,6 +292,7 @@ function ManajemenCabangPage() {
               <Table
                 columns={columns}
                 data={paginatedData}
+                loading={isLoading}
                 rowKey="id"
                 selectable={false}
                 rowActions={rowActions}

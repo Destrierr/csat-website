@@ -1,6 +1,12 @@
 import { useState, useMemo } from "react";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
-import { MagnifyingGlassIcon, ArrowDownTrayIcon } from "@heroicons/react/24/outline";
+import { MagnifyingGlassIcon, ArrowDownTrayIcon, ArrowLeftIcon,
+  StarIcon,
+  BuildingOfficeIcon,
+  PhoneIcon,
+  BanknotesIcon,
+  ShieldCheckIcon,
+  UsersIcon, } from "@heroicons/react/24/outline";
 import Topbar from "../../components/topbar/Topbar";
 import Table from "../../components/table/Table";
 import Button from "../../components/button/Button";
@@ -81,6 +87,12 @@ function MonitoringPegawaiPage() {
     setAlert({ type, title, description, key: Date.now() });
   };
 
+  const CATEGORY_META = {
+  "Customer Service": { label: "Customer Service", icon: PhoneIcon, color: "text-blue-600", bg: "bg-blue-50" },
+  "Teller": { label: "Teller", icon: BanknotesIcon, color: "text-green-600", bg: "bg-green-50" },
+  "Satpam": { label: "Satpam", icon: ShieldCheckIcon, color: "text-orange-600", bg: "bg-orange-50" },
+};
+
   const queryParams = {
     limit: 100,
     offset: 0,
@@ -159,12 +171,34 @@ function MonitoringPegawaiPage() {
       sortable: false,
       render: (val) => <span className="text-(--text-medium-emphasis)">{val}</span>,
     },
+    // {
+    //   key: "positionname",
+    //   header: "Posisi",
+    //   accessor: "positionname",
+    //   sortable: false,
+    //   render: (val) => <Badge label={val} tone="default" variant="outline" size="small" />,
+    // },
     {
       key: "positionname",
       header: "Posisi",
       accessor: "positionname",
-      sortable: false,
-      render: (val) => <Badge label={val} tone="default" variant="outline" size="small" />,
+      render: (val) => {
+        const meta = CATEGORY_META[val] ?? {
+          label: val,
+          icon: UsersIcon,
+          color: "text-(--text-medium-emphasis)",
+          bg: "bg-gray-50",
+        };
+        const Icon = meta.icon;
+        return (
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold text-xs ${meta.color} ${meta.bg}`}
+          >
+            <Icon className="h-4 w-4" />
+            {meta.label}
+          </span>
+        );
+      },
     },
     {
       key: "branchname",
@@ -283,6 +317,7 @@ function MonitoringPegawaiPage() {
               <Table
                 columns={columns}
                 data={paginatedData}
+                loading={isLoading}
                 rowKey="id"
                 selectable={false}
                 rowActions={rowActions}

@@ -19,6 +19,8 @@ import ManajemenPegawaiCabangPage from "./pages/admin/ManajemenPegawaiCabang";
 import RiwayatPenilaianPage from "./pages/admin/RiwayatPenilaian";
 import MonitoringPenilaianPage from "./pages/admin/MonitoringPenilaian";
 import MonitoringKritikSaranPage from "./pages/superadmin/MonitoringKritikSaran";
+import MonitoringCabangDetailPage from "./pages/superadmin/MonitoringCabangDetailPage";
+import PengaturanPage from "./pages/superadmin/Pengaturan";
 
 import WelcomeScreenPage  from "./pages/nasabah/WelcomeScreenPage";
 import PilihLayananPage from "./pages/nasabah/PilihLayananPage";
@@ -51,6 +53,8 @@ const router = createBrowserRouter([
           { path: "pertanyaan/penilaian-petugas", element: <ManajemenKategoriPenilaianPage /> },
           { path: "pertanyaan/penilaian-premise", element: <ManajemenAspekPremisePage /> },
           { path: "pertanyaan/label-rating", element: <ManajemenLabelRatingPage /> },
+          { path: "monitoring-detailcabang/:branchId", element: <MonitoringCabangDetailPage /> },
+          { path: "pengaturan", element: <PengaturanPage /> },
         ],
       },
       {
@@ -60,7 +64,8 @@ const router = createBrowserRouter([
           { path: "monitoring-penilaian", element: <MonitoringPenilaianPage /> },
           { path: "riwayat-penilaian", element: <RiwayatPenilaianPage /> },
           { path: "manajemen-pegawai", element: <ManajemenPegawaiCabangPage /> },
-          { path: "manajemen-qr", element: <ManajemenQrcodePage /> },        
+          { path: "manajemen-qr", element: <ManajemenQrcodePage /> }, 
+          { path: "pengaturan-sandi", element: <PengaturanPage /> },       
         ],
       },
     ],

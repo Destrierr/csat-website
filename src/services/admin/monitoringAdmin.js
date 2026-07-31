@@ -13,7 +13,7 @@ try {
 
 export async function getMonitoringPenilaianService() {
 try {
-    const response = await axiosInstance.get("/v1/dashboardadmin/monitoringpenilaian", {
+    const response = await axiosInstance.get("/v1/dashboardadmin/getmonitoringpenilaian", {
       data:  {},
     });
     return response.data;
@@ -31,7 +31,7 @@ export async function getMonitoringEmployeeService({
   offset = 1,
 } = {}) {
   try {
-    const response = await axiosInstance.post("/v1/dashboardadmin/employee", {
+    const response = await axiosInstance.post("/v1/dashboardadmin/getemployee", {
       data:  employeename, category, sort, month, limit, offset ,
     });
     return response.data;

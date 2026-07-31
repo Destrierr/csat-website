@@ -253,6 +253,7 @@ function RiwayatPenilaianPage() {
               <Table
                 columns={columns}
                 data={riwayatWithNumber}
+                loading={isLoading}
                 rowKey="id"
                 selectable={false}
                 rowActions={rowActions}

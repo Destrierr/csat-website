@@ -242,6 +242,7 @@ function ManajemenKategoriPenilaianPage() {
             <Table
               columns={columns}
               data={filtered}
+              loading={isLoading}
               rowKey="id"
               selectable={false}
               rowActions={rowActions}

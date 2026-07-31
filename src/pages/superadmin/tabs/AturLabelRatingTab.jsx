@@ -125,6 +125,7 @@ function AturLabelRatingTab() {
             <Table
               columns={labelRatingColumns}
               data={filteredLabelRating}
+              // loading={isLoading}
               rowKey="id"
               selectable={false}
               rowActions={rowActionsLabelRating}
