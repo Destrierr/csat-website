@@ -25,7 +25,7 @@ function StatCard({ label, value, icon, color = "blue", trend, onDetail }) {
       <s2 className="text-sm text-gray-400 mb-4 truncate">{label}</s2>
 
       {/* Divider + Lihat Detail */}
-      <div className="border-t border-gray-100">
+      {/* <div className="border-t border-gray-100">
         <button
           onClick={onDetail}
           className="flex items-center gap-1.5 py-3 text-xs font-medium text-[#00AEEF] hover:text-[#0083BF] transition-colors"
@@ -35,7 +35,7 @@ function StatCard({ label, value, icon, color = "blue", trend, onDetail }) {
             <path d="M5 12h14M12 5l7 7-7 7"/>
           </svg>
         </button>
-      </div>
+      </div> */}
     </div>
   );
 }

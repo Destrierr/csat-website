@@ -39,7 +39,7 @@ function ModalTambahPegawai({ open, onClose, onSubmit }) {
 
   const { data: posisiData, isLoading: isLoadingPosisi } = useQuery({
     queryKey: ["posisi"],
-    queryFn: () => getPosisiService({ limit: 100, offset: 0 }),
+    queryFn: () => getPosisiService({ limit: 100, offset: 1 }),
     enabled: open,
   });
 

@@ -1,33 +1,70 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Modal from "../Modal";
-import Badge from "../../badge/Badge";
 import {
   PhoneIcon,
-  CreditCardIcon,
   ShieldCheckIcon,
   UsersIcon,
-  BuildingLibraryIcon,
-  SparklesIcon,
-  MapPinIcon,
   BanknotesIcon,
   BuildingOffice2Icon,
   ChevronDownIcon,
+  ChartBarIcon,
 } from "@heroicons/react/24/outline";
 import { StarIcon } from "@heroicons/react/24/solid";
+import { getPegawaiPhotoService } from "../../../services/superadmin/pegawai/crudPegawai";
+import toiletIcon from "../../../assets/icons/nasabah/toilet.svg";
+import atmIcon from "../../../assets/icons/nasabah/atmcard.svg";
+import bankingHallIcon from "../../../assets/icons/nasabah/bank.svg";
+import waitingRoomIcon from "../../../assets/icons/nasabah/sofa.svg";
+import moneyIcon from "../../../assets/icons/nasabah/money.svg";
 
-const EMPLOYEE_CONFIG = {
-  "Customer Service": { icon: PhoneIcon, tone: "info" },
-  Teller: { icon: CreditCardIcon, tone: "success" },
-  Satpam: { icon: ShieldCheckIcon, tone: "warning" },
+// Icon & warna pill posisi pegawai — disamakan dengan CATEGORY_META di
+// RiwayatPenilaianPage.jsx supaya tampilannya konsisten dengan kolom "Posisi" di tabel.
+const CATEGORY_META = {
+  "Customer Service": { label: "Customer Service", icon: PhoneIcon, color: "text-blue-600", bg: "bg-blue-50" },
+  Teller: { label: "Teller", icon: BanknotesIcon, color: "text-green-600", bg: "bg-green-50" },
+  Satpam: { label: "Satpam", icon: ShieldCheckIcon, color: "text-orange-600", bg: "bg-orange-50" },
 };
 
-const FACILITY_CONFIG = {
-  "Ruang Tunggu": { icon: UsersIcon, tone: "warning" },
-  "Banking Hall": { icon: BuildingLibraryIcon, tone: "info" },
-  Kenyamanan: { icon: SparklesIcon, tone: "pro" },
-  Toilet: { icon: MapPinIcon, tone: "info" },
-  "ATM Galerry": { icon: BanknotesIcon, tone: "pro" },
+// Icon fasilitas pakai SVG (bukan heroicons) — disamakan dengan FACILITY_META di
+// RiwayatPenilaianPage.jsx / ModalDetailPenilaianFasilitas.jsx. Key harus persis
+// sama dengan category_name yang dikirim backend.
+const FACILITY_META = {
+  "Antrean": { icon: waitingRoomIcon, bg: "bg-orange-50" },
+  "ATM Gallery": { icon: atmIcon, bg: "bg-violet-50" },
+  "Toilet": { icon: toiletIcon, bg: "bg-indigo-50" },
+  "Ruang Tunggu": { icon: waitingRoomIcon, bg: "bg-orange-50" },
+  "Kondisi Bangunan": { icon: bankingHallIcon, bg: "bg-sky-50" },
+  "Sistem Layanan Bank": { icon: moneyIcon, bg: "bg-green-50" },
 };
+const DEFAULT_FACILITY_META = { icon: bankingHallIcon, bg: "bg-sky-50" };
+
+// Tone/warna badge rating & kotak skor per-aspek — dipakai di DetailBreakdown
+// saat item pegawai/fasilitas di-expand.
+const getRatingLabel = (score) => {
+  const num = Number(score) || 0;
+  if (num >= 4.5) return { label: "Sangat Baik", color: "text-green-600 bg-green-50 border-green-200" };
+  if (num >= 3.5) return { label: "Baik", color: "text-blue-600 bg-blue-50 border-blue-200" };
+  if (num >= 2.5) return { label: "Cukup", color: "text-yellow-600 bg-yellow-50 border-yellow-200" };
+  if (num >= 1.5) return { label: "Tidak Baik", color: "text-orange-600 bg-orange-50 border-orange-200" };
+  return { label: "Sangat Tidak Baik", color: "text-red-600 bg-red-50 border-red-200" };
+};
+
+// Kotak skor pakai 2 warna saja (hijau/merah) supaya kontras & cepat dibaca —
+// beda dari badge rating yang pakai skala 5 tingkat.
+const scoreBoxClass = (score) =>
+  Number(score) >= 3 ? "bg-green-50 text-green-600" : "bg-red-50 text-red-600";
+
+const StarRating = ({ score, max = 5 }) => (
+  <div className="flex items-center gap-0.5">
+    {Array.from({ length: max }, (_, i) => (
+      <StarIcon
+        key={i}
+        className={`w-4 h-4 ${i < Math.round(score) ? "text-orange-400" : "text-gray-200"}`}
+      />
+    ))}
+  </div>
+);
 
 function getInitials(name = "") {
   return name
@@ -40,8 +77,8 @@ function getInitials(name = "") {
 
 function ScoreBadge({ value }) {
   return (
-    <span className="flex h-16 w-20 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl bg-(--color-warning-50)">
-      <span className="flex items-center gap-1 text-lg font-bold text-(--color-warning-600)">
+    <span className="flex h-16 w-20 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl bg-orange-50">
+      <span className="flex items-center gap-1 text-lg font-bold text-orange-600">
         <StarIcon className="h-4 w-4" />
         {value ?? "—"}
       </span>
@@ -49,17 +86,19 @@ function ScoreBadge({ value }) {
   );
 }
 
+// Ukuran, padding, dan divider disamakan persis dengan StatCard di
+// ModalDetailPenilaianPegawai (p-4, icon box 10x10, divider hr, value h3, label b4).
 function SummaryStat({ icon: Icon, iconBg, iconColor, value, label }) {
   return (
-    <div className="flex flex-1 flex-col rounded-2xl border border-(--border) p-5">
-      <div className="flex items-center justify-between">
-        <span className="h2 text-(--text-high-emphasis)">{value ?? "—"}</span>
-        <span className={`flex h-12 w-12 items-center justify-center rounded-xl ${iconBg}`}>
+    <div className="flex-1 rounded-2xl border border-(--border) p-5 flex flex-col gap-4">
+      <div className="flex items-start justify-between">
+        <span className="text-2xl font-bold text-(--text-high-emphasis)">{value ?? "—"}</span>
+        <div className={`h-12 w-12 shrink-0 rounded-xl flex items-center justify-center ${iconBg}`}>
           <Icon className={`h-6 w-6 ${iconColor}`} />
-        </span>
+        </div>
       </div>
-      <div className="my-3 border-t border-(--border)" />
-      <span className="b4 text-(--text-low-emphasis)">{label}</span>
+      <hr className="border-(--border)" />
+      <p className="text-sm text-(--text-low-emphasis)">{label}</p>
     </div>
   );
 }
@@ -67,23 +106,53 @@ function SummaryStat({ icon: Icon, iconBg, iconColor, value, label }) {
 function DetailBreakdown({ details }) {
   if (!details?.length) return null;
   return (
-    <div className="mt-3 flex flex-col gap-2 border-t border-(--border) pt-3">
-      {details.map((d) => (
-        <div key={d.label} className="flex items-center justify-between">
-          <span className="b4 text-(--text-low-emphasis)">{d.label}</span>
-          <span className="inline-flex items-center gap-1 b4 font-semibold text-(--color-warning-600)">
-            <StarIcon className="h-3 w-3" />
-            {d.value}
-          </span>
-        </div>
-      ))}
+    <div className="mt-3 flex flex-col gap-3">
+      {details.map((d) => {
+        const fallback = getRatingLabel(d.value);
+        const finalLabel = d.ratingLabel ?? fallback.label;
+        return (
+          <div key={d.label} className="flex items-center gap-4 rounded-xl border border-(--border) p-4">
+            <div
+              className={`text-xl flex h-16 w-20 shrink-0 items-center justify-center rounded-xl ${scoreBoxClass(d.value)}`}
+            >
+              <span className="text-xl font-bold">{Number(d.value).toFixed(1)}</span>
+            </div>
+            <div className="flex flex-1 flex-col gap-1 min-w-0">
+              <span className="text-sm text-(--text-low-emphasis)">Aspek Penilaian</span>
+              <span className="s2 text-(--text-high-emphasis)">{d.label}</span>
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-1.5">
+              <StarRating score={d.value} />
+              <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${fallback.color}`}>
+                {finalLabel}
+              </span>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
 function EmployeeItem({ item, expanded, onToggle }) {
-  const cfg = EMPLOYEE_CONFIG[item.position];
-  const Icon = cfg?.icon;
+  const meta = CATEGORY_META[item.position] ?? {
+    label: item.position,
+    icon: UsersIcon,
+    color: "text-(--text-medium-emphasis)",
+    bg: "bg-gray-50",
+  };
+  const Icon = meta.icon;
+
+  // photoprofile dari backend cuma path relatif (mis. "employee/XXX/profile.jpg"),
+  // bukan URL langsung — harus di-resolve dulu lewat service, sama seperti di
+  // ModalDetailPenilaianPegawai.
+  const { data: photoUrl } = useQuery({
+    queryKey: ["photoPegawaiPenilaian", item.photoprofile],
+    queryFn: () => getPegawaiPhotoService(item.photoprofile),
+    enabled: !!item.photoprofile,
+    staleTime: 10 * 60 * 1000,
+  });
+
   return (
     <div className="rounded-xl border border-(--border) p-4">
       <button
@@ -92,18 +161,20 @@ function EmployeeItem({ item, expanded, onToggle }) {
         className="flex w-full items-center gap-4 text-left"
       >
         <ScoreBadge value={item.score} />
-        {item.photoUrl ? (
-          <img src={item.photoUrl} alt={item.name} className="h-14 w-14 shrink-0 rounded-full object-cover" />
+        {photoUrl ? (
+          <img src={photoUrl} alt={item.name} className="h-14 w-14 shrink-0 rounded-full object-cover" />
         ) : (
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-(--color-primary-50) text-sm font-bold text-(--color-primary-500)">
             {getInitials(item.name)}
           </span>
         )}
         <div className="flex flex-1 flex-col gap-1.5">
-          <span className="b2 font-semibold text-(--text-high-emphasis)">{item.name}</span>
-          <span className="inline-flex w-fit items-center gap-1.5">
-            {Icon && <Icon className="h-3.5 w-3.5 text-(--text-low-emphasis)" />}
-            <Badge label={item.position} tone={cfg?.tone ?? "neutral"} variant="outline" size="small" />
+          <span className="s2 text-(--text-high-emphasis)">{item.name}</span>
+          <span
+            className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${meta.color} ${meta.bg}`}
+          >
+            <Icon className="h-4 w-4" />
+            {meta.label}
           </span>
         </div>
         <ChevronDownIcon
@@ -116,16 +187,15 @@ function EmployeeItem({ item, expanded, onToggle }) {
 }
 
 function FacilityItem({ item, expanded, onToggle }) {
-  const cfg = FACILITY_CONFIG[item.name];
-  const Icon = cfg?.icon ?? BuildingOffice2Icon;
+  const meta = FACILITY_META[item.name] ?? DEFAULT_FACILITY_META;
   return (
     <div className="rounded-xl border border-(--border) p-4">
       <button type="button" onClick={onToggle} className="flex w-full items-center gap-4 text-left">
         <ScoreBadge value={item.score} />
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-(--color-info-50)">
-          <Icon className="h-6 w-6 text-(--color-info-500)" />
+        <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${meta.bg}`}>
+          <img src={meta.icon} alt={item.name} className="h-6 w-6" />
         </span>
-        <span className="b2 flex-1 font-semibold text-(--text-high-emphasis)">{item.name}</span>
+        <span className="flex-1 s2 text-(--text-high-emphasis)">{item.name}</span>
         <ChevronDownIcon
           className={`h-5 w-5 shrink-0 text-(--color-primary-500) transition-transform ${expanded ? "rotate-180" : ""}`}
         />
@@ -135,15 +205,20 @@ function FacilityItem({ item, expanded, onToggle }) {
   );
 }
 
-/**
- * @param {boolean} open
- * @param {() => void} onClose
- * @param {object} data
- */
-function ModalDetailPenilaian({ open, onClose, data }) {
+function ModalDetailPenilaian({ open, onClose, data, loading = false }) {
   const [expandedKey, setExpandedKey] = useState(null);
 
-  if (!data) return null;
+  if (!open) return null;
+
+  if (loading || !data) {
+    return (
+      <Modal open={open} onClose={onClose} title="Detail Penilaian" size="xl">
+        <div className="flex items-center justify-center py-16">
+          <span className="b4 text-(--text-low-emphasis)">Memuat detail penilaian...</span>
+        </div>
+      </Modal>
+    );
+  }
 
   const employees = data.employees ?? [];
   const facilities = data.facilities ?? [];
@@ -152,40 +227,45 @@ function ModalDetailPenilaian({ open, onClose, data }) {
 
   return (
     <Modal open={open} onClose={onClose} title="Detail Penilaian" size="xl">
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         {/* Kartu penilai */}
-        <div className="flex items-center gap-5 rounded-2xl border border-(--color-primary-300) bg-(--color-primary-50) p-6">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-(--color-primary-100) text-2xl font-bold text-(--color-primary-500)">
+        <div className="rounded-2xl border border-(--border) p-4 flex items-center gap-4">
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-(--color-primary-50) text-lg font-bold text-(--color-primary-500)">
             {getInitials(data.reviewerName)}
           </span>
           <div className="flex flex-col gap-1">
-            <span className="b4 text-(--text-low-emphasis)">Penilai</span>
-            <span className="h3 font-semibold text-(--text-high-emphasis)">{data.reviewerName || "—"}</span>
+            <p className="b4 text-[10px] text-(--text-low-emphasis)">Penilai</p>
+            <p className="text-base font-bold text-(--text-high-emphasis)">{data.reviewerName || "—"}</p>
           </div>
         </div>
 
         {/* Ringkasan penilaian */}
         <div className="flex flex-col gap-3">
-          <h3 className="b1 font-semibold text-(--text-high-emphasis)">Ringkasan Penilaian</h3>
-          <div className="flex flex-col gap-4 sm:flex-row">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50">
+              <ChartBarIcon className="h-5 w-5 text-orange-500" />
+            </span>
+            <h4 className="text-lg font-bold text-(--text-high-emphasis)">Ringkasan Penilaian</h4>
+          </div>
+          <div className="flex gap-3">
             <SummaryStat
               icon={UsersIcon}
-              iconBg="bg-(--color-info-50)"
-              iconColor="text-(--color-info-500)"
+              iconBg="bg-blue-50"
+              iconColor="text-blue-500"
               value={data.avgEmployeeScore}
               label="Penilaian Pegawai"
             />
             <SummaryStat
               icon={BuildingOffice2Icon}
-              iconBg="bg-(--color-success-50)"
-              iconColor="text-(--color-success-500)"
+              iconBg="bg-green-50"
+              iconColor="text-green-500"
               value={data.avgFacilityScore}
               label="Penilaian Fasilitas"
             />
             <SummaryStat
               icon={StarIcon}
-              iconBg="bg-(--color-warning-50)"
-              iconColor="text-(--color-warning-500)"
+              iconBg="bg-orange-50"
+              iconColor="text-orange-500"
               value={data.avgScore}
               label="Rata-rata Penilaian"
             />
@@ -193,12 +273,12 @@ function ModalDetailPenilaian({ open, onClose, data }) {
         </div>
 
         {/* Pegawai yang dinilai */}
-        <div className="flex flex-col gap-4 rounded-2xl border border-(--border) p-6">
+        <div className="flex flex-col gap-3 rounded-2xl border border-(--border) p-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-(--color-primary-50)">
-              <UsersIcon className="h-5 w-5 text-(--color-primary-500)" />
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-(--color-blue-50)">
+              <UsersIcon className="h-5 w-5 text-(--color-blue-500)" />
             </span>
-            <h3 className="b1 font-semibold text-(--text-high-emphasis)">Pegawai yang dinilai</h3>
+            <h4 className="text-(--text-high-emphasis)">Pegawai yang dinilai</h4>
           </div>
           <div className="flex flex-col gap-3">
             {employees.length > 0 ? (
@@ -217,12 +297,12 @@ function ModalDetailPenilaian({ open, onClose, data }) {
         </div>
 
         {/* Fasilitas yang dinilai */}
-        <div className="flex flex-col gap-4 rounded-2xl border border-(--border) p-6">
+        <div className="flex flex-col gap-3 rounded-2xl border border-(--border) p-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-(--color-success-50)">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-(--color-green-50)">
               <BuildingOffice2Icon className="h-5 w-5 text-(--color-success-500)" />
             </span>
-            <h3 className="b1 font-semibold text-(--text-high-emphasis)">Fasilitas yang dinilai</h3>
+            <h4 className="text-(--text-high-emphasis)">Fasilitas yang dinilai</h4>
           </div>
           <div className="flex flex-col gap-3">
             {facilities.length > 0 ? (
@@ -241,8 +321,8 @@ function ModalDetailPenilaian({ open, onClose, data }) {
         </div>
 
         {/* Kritik & saran */}
-        <div className="flex flex-col gap-2 rounded-2xl border border-(--border) p-6">
-          <h3 className="b1 font-semibold text-(--text-high-emphasis)">Kritik & Saran</h3>
+        <div className="flex flex-col gap-2 rounded-2xl border border-(--border) p-4">
+          <h4 className="text-(--text-high-emphasis)">Kritik & Saran</h4>
           {data.hasSuggestion && data.suggestionText ? (
             <p className="b3 text-(--text-high-emphasis)">{data.suggestionText}</p>
           ) : (

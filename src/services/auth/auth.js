@@ -19,7 +19,7 @@ export async function refreshTokenService() {
 
     // Simpan token baru
     if (response.data?.data?.access_token) {
-      localStorage.setItem("token", response.data.data.access_token);
+      sessionStorage.setItem("token", response.data.data.access_token);
     }
 
     return response.data;

@@ -22,6 +22,10 @@ import {
   deleteSubKategoriPremiseService,
 } from "../../../services/superadmin/pertanyaan/crudKategoriPremise";
 import { useDebounce } from "../../../data/hooks/useDebounce";
+import noDataIllustration from "../../../assets/no-data.png";
+import failedLoadIllustration from "../../../assets/failed-loaddata.png";
+import notFoundIllustration from "../../../assets/not-found.png";
+import deleteIllustration from "../../../assets/warning.png";
 
 function PenilaianFasilitasTab() {
   const queryClient = useQueryClient();
@@ -48,7 +52,7 @@ function PenilaianFasilitasTab() {
     setAlert({ type, title, description, key: Date.now() });
   };
 
-  const premiseQueryParams = { limit: 10, offset: 0, name: debouncedSearchPremise, status: "" };
+  const premiseQueryParams = { limit: 10, offset: 1, name: debouncedSearchPremise, status: "" };
 
   const {
     data: kategoriPremiseData,
@@ -125,7 +129,7 @@ function PenilaianFasilitasTab() {
       queryClient.invalidateQueries({ queryKey: ["kategoriPremise"] });
       setIsModalTambahAspekOpen(false);
     } catch (err) {
-      showAlert("warning", "Gagal menambah aspek premise", err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.");
+      showAlert("warning", "Gagal menambah aspek premise", err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.");
     }
   };
 
@@ -136,7 +140,7 @@ function PenilaianFasilitasTab() {
       queryClient.invalidateQueries({ queryKey: ["subKategoriPremise"] });
       setIsModalTambahKategoriOpen(false);
     } catch (err) {
-      showAlert("warning", "Gagal menambah kategori premise", err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.");
+      showAlert("warning", "Gagal menambah kategori premise", err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.");
     }
   };
 
@@ -147,7 +151,7 @@ function PenilaianFasilitasTab() {
       queryClient.invalidateQueries({ queryKey: ["kategoriPremise"] });
       setIsModalEditAspekOpen(false);
     } catch (err) {
-      showAlert("warning", "Gagal memperbarui aspek premise", err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.");
+      showAlert("warning", "Gagal memperbarui aspek premise", err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.");
     }
   };
 
@@ -158,7 +162,7 @@ function PenilaianFasilitasTab() {
       queryClient.invalidateQueries({ queryKey: ["subKategoriPremise"] });
       setIsModalEditKategoriOpen(false);
     } catch (err) {
-      showAlert("warning", "Gagal memperbarui kategori premise", err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.");
+      showAlert("warning", "Gagal memperbarui kategori premise", err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.");
     }
   };
 
@@ -172,7 +176,7 @@ function PenilaianFasilitasTab() {
       setIsModalDeleteAspekOpen(false);
       setDeleteTargetAspek(null);
     } catch (err) {
-      showAlert("warning", "Gagal menghapus data", err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.");
+      showAlert("warning", "Gagal menghapus data", err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.");
     } finally {
       setIsDeletingAspek(false);
     }
@@ -188,11 +192,27 @@ function PenilaianFasilitasTab() {
       setIsModalDeleteKategoriOpen(false);
       setDeleteTargetKategori(null);
     } catch (err) {
-      showAlert("warning", "Gagal menghapus data", err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.");
+      showAlert("warning", "Gagal menghapus data", err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.");
     } finally {
       setIsDeletingKategori(false);
     }
   };
+
+  const viewStateAspek = isErrorKategoriPremise
+    ? "error"
+    : !isLoadingKategoriPremise && kategoriPremiseList.length === 0
+    ? "no-data"
+    : !isLoadingKategoriPremise && filteredKategoriPremise.length === 0
+    ? "not-found"
+    : "table";
+
+  const viewStateKategori = isErrorSubKategoriPremiseTab
+    ? "error"
+    : !isLoadingSubKategoriPremiseTab && subKategoriPremiseListTab.length === 0
+    ? "no-data"
+    : !isLoadingSubKategoriPremiseTab && filteredSubKategoriPremiseTab.length === 0
+    ? "not-found"
+    : "table";
 
   return (
     <div className="p-6 space-y-6">
@@ -227,16 +247,40 @@ function PenilaianFasilitasTab() {
             <p className="b4 text-(--text-medium-emphasis)">Kelola fasilitas yang dinilai</p>
           </div>
         </div>
+        
         <div className="p-4">
-          {isErrorKategoriPremise ? (
-            <p className="b4 text-(--text-danger) px-2 py-6 text-center">
-              Gagal memuat data: {errorKategoriPremise?.message || "Terjadi kesalahan."}
-            </p>
-          ) : (
+          {viewStateAspek === "error" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={failedLoadIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-danger)">Gagal memuat data fasilitas</p>
+                <p className="b4 text-(--text-low-emphasis)">{errorKategoriPremise?.message || "Coba muat ulang halaman."}</p>
+              </div>
+            </div>
+          )}
+
+          {viewStateAspek === "no-data" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={noDataIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-medium-emphasis)">Belum ada data fasilitas</p>
+                <p className="b4 text-(--text-low-emphasis)">Mulai dengan menambahkan fasilitas</p>
+              </div>
+            </div>
+          )}
+
+          {viewStateAspek === "not-found" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={notFoundIllustration} alt="" className="w-32 h-32 object-contain" />
+              <p className="b4 font-medium text-(--text-medium-emphasis)">Fasilitas tidak ditemukan</p>
+              <p className="b4 text-(--text-low-emphasis)">Coba ubah kata kunci pencarian</p>
+            </div>
+          )}
+
+          {(viewStateAspek === "table" || isLoadingKategoriPremise) && (
             <Table
               columns={premiseColumns}
               data={filteredKategoriPremise}
-              // loading={isLoading}
               rowKey="id"
               selectable={false}
               rowActions={rowActionsAspekPremise}
@@ -257,16 +301,40 @@ function PenilaianFasilitasTab() {
             Tambah Kategori Penilaian
           </Button>
         </div>
+
         <div className="p-4">
-          {isErrorSubKategoriPremiseTab ? (
-            <p className="b4 text-(--text-danger) px-2 py-6 text-center">
-              Gagal memuat data: {errorSubKategoriPremiseTab?.message || "Terjadi kesalahan."}
-            </p>
-          ) : (
+          {viewStateKategori === "error" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={failedLoadIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-danger)">Gagal memuat data kategori penilaian fasilitas</p>
+                <p className="b4 text-(--text-low-emphasis)">{errorSubKategoriPremiseTab?.message || "Coba muat ulang halaman."}</p>
+              </div>
+            </div>
+          )}
+
+          {viewStateKategori === "no-data" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={noDataIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-medium-emphasis)">Belum ada data kategori penilaian fasilitas</p>
+                <p className="b4 text-(--text-low-emphasis)">Mulai dengan menambahkan kategori penilaian fasilitas</p>
+              </div>
+            </div>
+          )}
+
+          {viewStateKategori === "not-found" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={notFoundIllustration} alt="" className="w-32 h-32 object-contain" />
+              <p className="b4 font-medium text-(--text-medium-emphasis)">Kategori tidak ditemukan</p>
+              <p className="b4 text-(--text-low-emphasis)">Coba ubah kata kunci pencarian</p>
+            </div>
+          )}
+
+          {(viewStateKategori === "table" || isLoadingSubKategoriPremiseTab) && (
             <Table
               columns={premiseColumns2}
               data={filteredSubKategoriPremiseTab}
-              // loading={isLoading}
               rowKey="id"
               selectable={false}
               rowActions={rowActionsKategoriPremise}
@@ -306,6 +374,13 @@ function PenilaianFasilitasTab() {
         cancelText="Batal"
         loading={isDeletingKategori}
         variant="danger"
+        illustration={
+            <img
+            src={deleteIllustration}
+            alt=""
+            className="h-28 w-28 object-contain"
+          />
+        }
       />
     </div>
   );

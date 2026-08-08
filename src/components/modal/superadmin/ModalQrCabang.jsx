@@ -21,7 +21,7 @@ function ModalQrCabang({ open, onClose, branch, showAlert }) {
     isError: isQrError,
   } = useQuery({
     queryKey: ["qrcode", branch?.name],
-    queryFn: () => getQrCodeService({ limit: 1, offset: 0, branchname: branch?.name || "" }),
+    queryFn: () => getQrCodeService({ limit: 1, offset: 1, branchname: branch?.name || "" }),
     enabled: open && !!branch?.name,
   });
 
@@ -86,7 +86,7 @@ function ModalQrCabang({ open, onClose, branch, showAlert }) {
       showAlert?.(
         "warning",
         "Gagal memperbarui status QR",
-        err?.message || "Terjadi kesalahan, silakan coba lagi.",
+        err?.message || "Coba muat ulang halaman, silakan coba lagi.",
       );
     } finally {
       setIsUpdating(false);

@@ -25,13 +25,16 @@ import Pagination from "../../components/pagination/Pagination";
 import { useDebounce } from "../../data/hooks/useDebounce";
 import { getDetailCommentService } from "../../services/superadmin/dashboard/dashboardSuperadmin";
 import { getCabangService } from "../../services/superadmin/cabang/crudCabang";
+import noDataIllustration from "../../assets/no-data.png";
+import failedLoadIllustration from "../../assets/failed-loaddata.png";
+import notFoundIllustration from "../../assets/not-found.png";
 
 // Filter periode — value disamakan dengan format yang dipakai di halaman Monitoring Cabang (contoh: "7 days")
 const periodOptions = [
-  { label: "7 Hari terakhir", value: "7 days" },
-  { label: "30 Hari terakhir", value: "30 days" },
-  { label: "60 Hari terakhir", value: "60 days" },
-  { label: "90 Hari terakhir", value: "90 days" },
+  { label: "7 Hari terakhir", value: "7D" },
+  { label: "30 Hari terakhir", value: "30D" },
+  { label: "60 Hari terakhir", value: "60D" },
+  { label: "90 Hari terakhir", value: "90D" },
 ];
 
 const COMMENT_LIMIT = 10;
@@ -59,7 +62,7 @@ function MonitoringKritikSaranPage() {
   // Dropdown cabang
   const { data: cabangData } = useQuery({
     queryKey: ["branches"],
-    queryFn: () => getCabangService({ limit: 100, offset: 0 }),
+    queryFn: () => getCabangService({ limit: 100, offset: 1 }),
   });
 
   // value dropdown pakai branchcode, karena service filter berdasarkan branchcode
@@ -71,7 +74,7 @@ function MonitoringKritikSaranPage() {
   const {
     data: commentData,
     isLoading: isLoadingComment,
-    isError: isErrorComment,
+    isError: isError,
     error: errorComment,
     isFetching: isFetchingComment,
   } = useQuery({
@@ -144,19 +147,34 @@ function MonitoringKritikSaranPage() {
     },
   ];
 
+  const hasActiveFilter = Boolean(
+  debouncedSearch.trim() ||
+  filterCabang ||
+  filterPeriod
+);
+
+const viewState = isError
+  ? "error"
+  : !isLoadingComment && commentRows.length === 0
+    ? hasActiveFilter
+      ? "not-found"
+      : "no-data"
+    : "table";
+
   return (
     <div className="flex flex-col h-full">
-      <Topbar breadcrumbs={["Riwayat Kritik & Saran"]} />
+      <Topbar breadcrumbs={["Monitoring Kritik & Saran"]} />
 
       <div className="mt-6 flex-1 overflow-y-auto bg-(--bg-page) px-8 pb-8">
+
+        {/* Card besar: heading + toolbar + table + footer, semua dalam satu wrapper */}
         <div className="rounded-2xl border border-(--border) bg-(--bg)">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-(--border)">
-            <h4 className="font-bold text-(--text-high-emphasis)">Riwayat Kritik dan Saran</h4>
-          </div>
+          <h4 className="mb-4 px-6 py-3 text-lg font-bold text-(--text-high-emphasis)">Monitoring Kritik Saran</h4>
 
           {/* Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-(--border)">
             <div className="flex flex-wrap items-center gap-2 flex-1">
+              {/* Search */}
               <div className="w-full max-w-xs shrink-0 h-11 flex items-center [&_label]:hidden [&_.helper-text]:hidden">
                 <Input
                   size="medium"
@@ -170,6 +188,7 @@ function MonitoringKritikSaranPage() {
                   }}
                 />
               </div>
+              <div className="shrink-0">
               <Dropdown
                 options={cabangOptions}
                 value={filterCabang}
@@ -180,6 +199,7 @@ function MonitoringKritikSaranPage() {
                 placeholder="Semua Cabang"
                 width="190px"
               />
+              </div>
               <div className="shrink-0">
                 <Dropdown
                   options={periodOptions}
@@ -194,7 +214,8 @@ function MonitoringKritikSaranPage() {
                 />
               </div>
             </div>
-
+            
+            {/* <div className="relative ml-auto shrink-0">
             <Button
               variant="primary"
               size="medium"
@@ -203,17 +224,41 @@ function MonitoringKritikSaranPage() {
             >
               Export Data
             </Button>
+          </div> */}
           </div>
 
-          {/* State: error */}
-          {isErrorComment && (
-            <p className="b4 text-(--text-danger) px-6 py-6 text-center">
-              Gagal memuat data kritik dan saran: {errorComment?.message || "Terjadi kesalahan."}
-            </p>
+          {/* Table */}
+          {viewState === "error" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={failedLoadIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-danger)">Gagal memuat data kritik & saran</p>
+                <p className="b4 text-(--text-low-emphasis)">{errorComment?.message || "Coba muat ulang halaman."}</p>
+              </div>
+            </div>
           )}
 
-          {/* Table */}
-          {!isErrorComment && (
+          {viewState === "no-data" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={noDataIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-medium-emphasis)">Belum ada kritik & saran</p>
+                <p className="b4 text-(--text-low-emphasis)">Data akan muncul di sini setelah tersedia</p>
+              </div>
+            </div>
+          )}
+
+          {viewState === "not-found" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={notFoundIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-medium-emphasis)">Kritik & saran tidak ditemukan</p>
+                <p className="b4 text-(--text-low-emphasis)">Coba ubah kata kunci pencarian atau filter yang digunakan</p>
+              </div>
+            </div>
+          )}
+
+          {(viewState === "table" || isLoadingComment) && (
             <div className="p-4">
               <Table
                 columns={columns}
@@ -228,9 +273,11 @@ function MonitoringKritikSaranPage() {
          {/* Footer */}
           <div className="flex flex-col gap-3 px-6 py-3 border-t border-(--border) sm:flex-row sm:items-center sm:justify-between">
             <p className="b4 text-(--text-low-emphasis)">
-              Menampilkan{" "}
-              <span className="font-semibold text-(--text-medium-emphasis)">{commentRows.length}</span> dari{" "}
-              <span className="font-semibold text-(--text-medium-emphasis)">{commentTotal}</span> kritik & saran
+              Menampilkan total{" "}
+              <span className="font-semibold text-(--text-medium-emphasis)">
+                {hasActiveFilter ? commentRows.length : commentTotal}
+              </span>{" "}
+              kritik & saran
             </p>
 
             {commentTotalPages > 1 && (
@@ -238,7 +285,7 @@ function MonitoringKritikSaranPage() {
                 currentPage={commentPage}
                 totalPages={commentTotalPages}
                 onPageChange={setCommentPage}
-                showFirstLast={false}
+                showFirstLast
                 className="w-auto! justify-end!"
               />
             )}

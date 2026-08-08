@@ -17,7 +17,10 @@ import { ModalConfirm } from "../../components/modal/Modal";
 import { createUserCabangService, getUserCabangService, updateUserCabangService, deleteUserCabangService, ubahPasswordUserCabangService } from "../../services/superadmin/user/crudUserAdmin";
 import { getRoleService } from "../../services/superadmin/role/crudRole";
 import { useDebounce } from "../../data/hooks/useDebounce";
-
+import noDataIllustration from "../../assets/no-data.png";
+import failedLoadIllustration from "../../assets/failed-loaddata.png";
+import notFoundIllustration from "../../assets/not-found.png";
+import deleteIllustration from "../../assets/warning.png";
 
 const roleTone = (role) => {
   switch (role) {
@@ -60,7 +63,7 @@ function ManajemenUserCabangPage() {
 
   const queryParams = {
   limit: 100,
-  offset: 0,
+  offset: 1,
   name: debouncedSearch,
   username: "",
   rolename: filterRole || "",  
@@ -83,7 +86,7 @@ function ManajemenUserCabangPage() {
     const userCabangData = data?.data?.dataUser ?? []; 
     const totalUserCabang = data?.total ?? userCabangData.length;
 
-    const roleQueryParams = { limit: 100, offset: 0, name: "", status: "" };
+    const roleQueryParams = { limit: 100, offset: 1, name: "", status: "" };
 
     const { data: roleData, isLoading: isLoadingRole } = useQuery({
       queryKey: ["roles", roleQueryParams],
@@ -199,7 +202,7 @@ function ManajemenUserCabangPage() {
           showAlert(
             "warning",
             "Gagal menambah admin cabang",
-            err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+            err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
           );
         }
       };
@@ -214,7 +217,7 @@ function ManajemenUserCabangPage() {
           showAlert(
             "warning",
             "Gagal memperbarui user",
-            err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+            err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
           );
         }
       };
@@ -229,7 +232,7 @@ function ManajemenUserCabangPage() {
           showAlert(
             "warning",
             "Gagal memperbarui password",
-            err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+            err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
           );
         }
       };
@@ -247,12 +250,20 @@ function ManajemenUserCabangPage() {
           showAlert(
             "warning",
             "Gagal menghapus user",
-            err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+            err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
           );
         } finally {
           setIsDeleting(false);
         }
       };
+
+  const viewState = isError
+    ? "error"
+    : !isLoading && userCabangData.length === 0
+    ? "no-data"
+    : !isLoading && filteredWithNumber.length === 0
+    ? "not-found"
+    : "table";
 
   return (
     <div className="flex flex-col h-full">
@@ -285,7 +296,7 @@ function ManajemenUserCabangPage() {
                   size="medium"
                   helperText = ""
                   leftIcon={MagnifyingGlassIcon}
-                  placeholder="Cari cabang..."
+                  placeholder="Cari user..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -327,30 +338,55 @@ function ManajemenUserCabangPage() {
           </div>
 
           {/* Table */}
-          {isError ? (
-            <p className="b4 text-(--text-danger) px-2 py-6 text-center">
-              Gagal memuat data user: {error?.message || "Terjadi kesalahan."}
-            </p>
-          ) : (
+          {viewState === "error" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={failedLoadIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-danger)">Gagal memuat data user</p>
+                <p className="b4 text-(--text-low-emphasis)">{error?.message || "Coba muat ulang halaman."}</p>
+              </div>
+            </div>
+          )}
+
+          {viewState === "no-data" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={noDataIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-medium-emphasis)">Belum ada data user</p>
+                <p className="b4 text-(--text-low-emphasis)">Mulai dengan membuat user baru</p>
+              </div>
+            </div>
+          )}
+
+          {viewState === "not-found" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={notFoundIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-medium-emphasis)">User tidak ditemukan</p>
+                <p className="b4 text-(--text-low-emphasis)">Coba ubah kata kunci pencarian atau filter yang digunakan</p>
+              </div>
+            </div>
+          )}
+
+          {(viewState === "table" || isLoading) && (
             <div className="p-4">
-            <Table
-              columns={columns}
-              data={paginatedData}
-              loading={isLoading}
-              rowKey="id"
-              selectable={false}
-              rowActions={rowActions}
-              actionsHeader="Aksi"
-              loading={isLoading}
-             />
+              <Table
+                columns={columns}
+                data={paginatedData}
+                loading={isLoading}
+                rowKey="id"
+                selectable={false}
+                rowActions={rowActions}
+                actionsHeader="Aksi"
+              />
             </div>
           )}
 
           {/* Footer */}
           <div className="flex flex-col gap-3 px-6 py-3 border-t border-(--border) sm:flex-row sm:items-center sm:justify-between">
             <p className="b4 text-(--text-low-emphasis)">
-              Menampilkan <span className="font-semibold text-(--text-medium-emphasis)">{paginatedData.length}</span> dari{" "}
-              <span className="font-semibold text-(--text-medium-emphasis)">{filtered.length}</span> user
+              {/* Menampilkan <span className="font-semibold text-(--text-medium-emphasis)">{paginatedData.length}</span> dari{" "} */}
+              Menampilkan total <span className="font-semibold text-(--text-medium-emphasis)">{filtered.length}</span> user
             </p>
 
             <div className="flex items-center gap-3">
@@ -363,7 +399,7 @@ function ManajemenUserCabangPage() {
                   currentPage={page}
                   totalPages={totalPages}
                   onPageChange={setPage}
-                  showFirstLast={false}
+                  showFirstLast
                   className="w-auto! justify-end!"
                 />
               )}
@@ -402,6 +438,13 @@ function ManajemenUserCabangPage() {
         cancelText="Batal"
         loading={isDeleting}
         variant="danger"
+        illustration={
+          <img
+            src={deleteIllustration}
+            alt=""
+            className="h-28 w-28 object-contain"
+          />
+        }
       />
       {/* Modal Change Password User */}
         <ModalUbahPasswordUserCabang

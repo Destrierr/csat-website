@@ -1,5 +1,7 @@
 import { StarIcon } from "@heroicons/react/24/solid";
 import Badge from "../../components/badge/Badge";
+import noDataIllustration from "../../assets/no-data.png";
+import failedLoadIllustration from "../../assets/failed-loaddata.png";
 
 const ASSET_BASE_URL = import.meta.env.VITE_ASSET_BASE_URL ?? "";
 
@@ -18,11 +20,24 @@ function formatRating(rating) {
       });
 }
 
+function StateIllustration({ illustration, label }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 py-10">
+      <img src={illustration} alt="" className="w-32 h-32 object-contain" />
+      <p className="text-sm text-gray-400">{label}</p>
+    </div>
+  );
+}
+
 function TodayEmployeeRating({
-  title = "Rating pegawai hari ini",
+  title = "Rating Pegawai Hari Ini",
   items = [],
   emptyLabel = "Belum ada penilaian pegawai hari ini.",
+  isError = false,
+  errorLabel = "Gagal memuat data. Coba muat ulang halaman.",
 }) {
+  const viewState = isError ? "error" : items.length === 0 ? "empty" : "list";
+
   return (
     <div className="bg-white">
       <div className="mb-5">
@@ -31,7 +46,15 @@ function TodayEmployeeRating({
 
       <div className="border-t border-gray-100" />
 
-      {items.length > 0 ? (
+      {viewState === "error" && (
+        <StateIllustration illustration={failedLoadIllustration} label={errorLabel} />
+      )}
+
+      {viewState === "empty" && (
+        <StateIllustration illustration={noDataIllustration} label={emptyLabel} />
+      )}
+
+      {viewState === "list" &&
         items.map((item) => (
           <div key={item.id} className="flex items-center gap-4 py-5 border-b border-gray-100">
             {item.photoUrl ? (
@@ -58,10 +81,7 @@ function TodayEmployeeRating({
               className="ml-auto"
             />
           </div>
-        ))
-      ) : (
-        <p className="py-6 text-center text-sm text-gray-400">{emptyLabel}</p>
-      )}
+        ))}
     </div>
   );
 }

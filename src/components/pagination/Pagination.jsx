@@ -11,8 +11,51 @@ function cn(...parts) {
 	return parts.filter(Boolean).join(" ");
 }
 
-function getVisiblePages(totalPages) {
-	return Array.from({ length: totalPages }, (_, index) => index + 1);
+function range(start, end) {
+	const length = end - start + 1;
+	return Array.from({ length }, (_, i) => start + i);
+}
+
+// Menghasilkan daftar nomor halaman yang akan ditampilkan, dipadatkan dengan
+// "..." kalau totalPages besar. Selalu menyertakan halaman pertama & terakhir
+// (sebanyak `boundaryCount`), plus beberapa halaman di sekitar halaman aktif
+// (sebanyak `siblingCount` di kiri & kanan).
+//
+// Contoh (siblingCount=1, boundaryCount=1):
+//   totalPages=10, currentPage=1  -> [1, 2, 3, 4, 5, "...", 10]
+//   totalPages=10, currentPage=5  -> [1, "...", 4, 5, 6, "...", 10]
+//   totalPages=10, currentPage=8  -> [1, "...", 6, 7, 8, 9, 10]
+//   totalPages=6                  -> [1, 2, 3, 4, 5, 6] (muat semua, tidak dipadatkan)
+function getVisiblePages(currentPage, totalPages, siblingCount = 1, boundaryCount = 1) {
+	// +5 = 2 slot ellipsis + halaman aktif + boundary kiri/kanan yang sudah
+	// terhitung di leftSiblingIndex/rightSiblingIndex
+	const totalPageNumbers = siblingCount * 2 + boundaryCount * 2 + 3;
+
+	if (totalPageNumbers >= totalPages) {
+		return range(1, totalPages);
+	}
+
+	const leftSiblingIndex = Math.max(currentPage - siblingCount, boundaryCount + 2);
+	const rightSiblingIndex = Math.min(currentPage + siblingCount, totalPages - boundaryCount - 1);
+
+	const showLeftEllipsis = leftSiblingIndex > boundaryCount + 2;
+	const showRightEllipsis = rightSiblingIndex < totalPages - boundaryCount - 1;
+
+	const firstPages = range(1, boundaryCount);
+	const lastPages = range(totalPages - boundaryCount + 1, totalPages);
+
+	if (!showLeftEllipsis && showRightEllipsis) {
+		const leftItemCount = boundaryCount + siblingCount * 2 + 2;
+		return [...range(1, leftItemCount), "...", ...lastPages];
+	}
+
+	if (showLeftEllipsis && !showRightEllipsis) {
+		const rightItemCount = boundaryCount + siblingCount * 2 + 2;
+		return [...firstPages, "...", ...range(totalPages - rightItemCount + 1, totalPages)];
+	}
+
+	// showLeftEllipsis && showRightEllipsis
+	return [...firstPages, "...", ...range(leftSiblingIndex, rightSiblingIndex), "...", ...lastPages];
 }
 
 function Pagination({
@@ -22,6 +65,8 @@ function Pagination({
 	disabled = false,
 	onPageChange,
 	showFirstLast = true,
+	siblingCount = 1,
+	boundaryCount = 1,
 	totalPages = 1,
 	visualState = "default",
 }) {
@@ -29,9 +74,13 @@ function Pagination({
 	const [internalPage, setInternalPage] = useState(defaultCurrentPage);
 
 	const activePage = isControlled ? currentPage : internalPage;
-	const pages = useMemo(() => getVisiblePages(totalPages), [totalPages]);
 	const safeTotalPages = Math.max(1, totalPages);
 	const safeActivePage = Math.min(Math.max(activePage, 1), safeTotalPages);
+
+	const pages = useMemo(
+		() => getVisiblePages(safeActivePage, safeTotalPages, siblingCount, boundaryCount),
+		[safeActivePage, safeTotalPages, siblingCount, boundaryCount],
+	);
 
 	const setPage = (nextPage) => {
 		const clampedPage = Math.min(Math.max(nextPage, 1), safeTotalPages);
@@ -101,7 +150,20 @@ function Pagination({
 				<ChevronLeftIcon className="h-4.5 w-4.5" aria-hidden="true" />
 			</motion.button>
 
-			{pages.map((page) => {
+			{pages.map((page, index) => {
+				if (page === "...") {
+					return (
+						<span
+							// eslint-disable-next-line react/no-array-index-key
+							key={`ellipsis-${index}`}
+							aria-hidden="true"
+							className="inline-flex h-10 w-10 items-center justify-center text-[14px] font-medium text-(--text-disabled) select-none"
+						>
+							…
+						</span>
+					);
+				}
+
 				const isActive = page === safeActivePage;
 
 				return (

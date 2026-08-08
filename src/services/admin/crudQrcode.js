@@ -1,6 +1,6 @@
 import axiosInstance from "../../data/interceptor/interceptor";
 
-export async function getQrCodeService({ limit = 10, offset = 0, branchname = "", status = "" } = {}) {
+export async function getQrCodeService({ limit = 10, offset =  1, branchname = "", status = "" } = {}) {
   try {
     const response = await axiosInstance.post("/v1/dashboard/getqrcode", {
       limit,

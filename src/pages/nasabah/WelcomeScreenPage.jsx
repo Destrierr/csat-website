@@ -35,33 +35,35 @@ function WelcomeScreenPage({ onStart }) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (branch || !branchCode) {
-      setLoading(false);
-      return;
+    console.log('branch from store:', branch, 'branchCode:', branchCode)
+    if (branch && branch.code === branchCode) {
+    setLoading(false);
+    return;
+  }
+
+  let isMounted = true;
+  async function fetchBranch() {
+    try {
+      setLoading(true);
+      setError(null);
+      const res = await getBranchService({ code: branchCode });
+      if (isMounted) setBranch(res?.data?.dataBranch ?? null);
+    } catch (err) {
+      if (isMounted) setError(err);
+    } finally {
+      if (isMounted) setLoading(false);
     }
-    let isMounted = true;
-    async function fetchBranch() {
-      try {
-        setLoading(true);
-        setError(null);
-        const res = await getBranchService({ code: branchCode });
-        if (isMounted) setBranch(res?.data?.dataBranch ?? null);
-      } catch (err) {
-        if (isMounted) setError(err);
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    }
-    fetchBranch();
-    return () => { isMounted = false; };
-  }, [branchCode, branch, setBranch]);
+  }
+  fetchBranch();
+  return () => { isMounted = false; };
+}, [branchCode, branch, setBranch]);
 
   const handleGoogleSuccess = (credentialResponse) => {
     const decoded = jwtDecode(credentialResponse.credential);
     setNasabah({
       name: decoded.name,
       email: decoded.email,
-      idToken: credentialResponse.credential, // dikirim ke backend saat submit
+      idToken: credentialResponse.credential,
     });
   };
 
@@ -102,7 +104,7 @@ function WelcomeScreenPage({ onStart }) {
         ) : branch ? (
           <div className="mb-6">
             <p className="text-sm font-semibold text-gray-700">{branch.name}</p>
-            <p className="text-xs text-gray-400">{branch.address}</p>
+            {/* <p className="text-xs text-gray-400">{branch.address}</p> */}
           </div>
         ) : (
           <div className="mb-6" />

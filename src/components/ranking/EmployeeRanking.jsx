@@ -3,6 +3,8 @@ import { StarIcon } from "@heroicons/react/24/solid";
 import star1 from "../../assets/icons/star1.svg";
 import star2 from "../../assets/icons/star2.svg";
 import star3 from "../../assets/icons/star3.svg";
+import noDataIllustration from "../../assets/no-data.png";
+import failedLoadIllustration from "../../assets/failed-loaddata.png";
 
 const starAssets = { 1: star1, 2: star2, 3: star3 };
 
@@ -18,7 +20,6 @@ function StarBadge({ rank, rating }) {
   );
 }
 
-// Badge rating + jumlah penilaian, ditaruh di ujung kanan tiap baris
 function RatingBadge({ rating, penilaian }) {
   const display = rating === null || rating === undefined ? "-" : Number(rating).toFixed(1);
   return (
@@ -32,14 +33,26 @@ function RatingBadge({ rating, penilaian }) {
   );
 }
 
+function StateIllustration({ illustration, label }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 py-10">
+      <img src={illustration} alt="" className="w-32 h-32 object-contain" />
+      <p className="text-sm text-gray-400">{label}</p>
+    </div>
+  );
+}
+
 function EmployeeRanking({
-  title = "Pegawai terbaik bulan ini",
+  title = "Pegawai Terbaik Bulan Ini",
   items = [],
-  emptyLabel = "Belum ada data.",
+  emptyLabel = "Belum ada data pegawai terbaik.",
+  isError = false,
+  errorLabel = "Gagal memuat data. Coba muat ulang halaman.",
 }) {
+  const viewState = isError ? "error" : items.length === 0 ? "empty" : "list";
+
   return (
     <div className="bg-white">
-      {/* Header, konsisten dengan BranchRanking / CsatScoreChart */}
       <div className="mb-5 flex items-center gap-3.5">
         <div>
           <h4 className="text-gray-900">{title}</h4>
@@ -48,7 +61,15 @@ function EmployeeRanking({
 
       <div className="border-t border-gray-100" />
 
-      {items.length > 0 ? (
+      {viewState === "error" && (
+        <StateIllustration illustration={failedLoadIllustration} label={errorLabel} />
+      )}
+
+      {viewState === "empty" && (
+        <StateIllustration illustration={noDataIllustration} label={emptyLabel} />
+      )}
+
+      {viewState === "list" &&
         items.map((item) => (
           <div
             key={item.rank}
@@ -61,10 +82,7 @@ function EmployeeRanking({
             </div>
             <RatingBadge rating={item.rating} penilaian={item.penilaian} />
           </div>
-        ))
-      ) : (
-        <p className="py-6 text-center text-sm text-gray-400">{emptyLabel}</p>
-      )}
+        ))}
     </div>
   );
 }

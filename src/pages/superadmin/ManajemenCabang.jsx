@@ -21,6 +21,11 @@ import {
   deleteCabangService,
 } from "../../services/superadmin/cabang/crudCabang";
 import { useDebounce } from "../../data/hooks/useDebounce";
+import noDataIllustration from "../../assets/no-data.png";
+import failedLoadIllustration from "../../assets/failed-loaddata.png";
+import notFoundIllustration from "../../assets/not-found.png";
+import deleteIllustration from "../../assets/warning.png";
+
 
 function ManajemenCabangPage() {
   const queryClient = useQueryClient();
@@ -53,7 +58,7 @@ function ManajemenCabangPage() {
 
   const queryParams = {
     limit: 100,
-    offset: 0,
+    offset: 1,
     name: debouncedSearch,
     address: "",
     status: filterStatus || "",
@@ -113,7 +118,7 @@ function ManajemenCabangPage() {
       showAlert(
         "warning",
         "Gagal memperbarui status operasional",
-        err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+        err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
       );
     } finally {
       setTogglingId(null);
@@ -181,7 +186,7 @@ function ManajemenCabangPage() {
       showAlert(
         "warning",
         "Gagal menambah cabang",
-        err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+        err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
       );
     }
   };
@@ -197,7 +202,7 @@ function ManajemenCabangPage() {
     showAlert(
       "warning",
       "Gagal memperbarui cabang",
-      err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+      err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
     );
   }
 };
@@ -215,12 +220,20 @@ function ManajemenCabangPage() {
       showAlert(
         "warning",
         "Gagal menghapus cabang",
-        err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+        err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
       );
     } finally {
       setIsDeleting(false);
     }
   };
+
+  const viewState = isError
+    ? "error"
+    : !isLoading && cabangData.length === 0
+    ? "no-data"
+    : !isLoading && filteredWithNumber.length === 0
+    ? "not-found"
+    : "table";
 
   return (
     <div className="flex flex-col h-full">
@@ -283,11 +296,37 @@ function ManajemenCabangPage() {
           </div>
 
           {/* Table */}
-          {isError ? (
-            <p className="b4 text-(--text-danger) px-2 py-6 text-center">
-              Gagal memuat data cabang: {error?.message || "Terjadi kesalahan."}
-            </p>
-          ) : (
+          {viewState === "error" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={failedLoadIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-danger)">Gagal memuat data cabang</p>
+                <p className="b4 text-(--text-low-emphasis)">{error?.message || "Coba muat ulang halaman."}</p>
+              </div>
+            </div>
+          )}
+
+          {viewState === "no-data" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={noDataIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-medium-emphasis)">Belum ada data cabang</p>
+                <p className="b4 text-(--text-low-emphasis)">Mulai dengan menambahkan cabang baru</p>
+              </div>
+            </div>
+          )}
+
+          {viewState === "not-found" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={notFoundIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-medium-emphasis)">Cabang tidak ditemukan</p>
+                <p className="b4 text-(--text-low-emphasis)">Coba ubah kata kunci pencarian atau filter yang digunakan</p>
+              </div>
+            </div>
+          )}
+
+          {(viewState === "table" || isLoading) && (
             <div className="p-4">
               <Table
                 columns={columns}
@@ -297,7 +336,6 @@ function ManajemenCabangPage() {
                 selectable={false}
                 rowActions={rowActions}
                 actionsHeader="Aksi"
-                loading={isLoading}
               />
             </div>
           )}
@@ -305,8 +343,8 @@ function ManajemenCabangPage() {
           {/* Footer */}
           <div className="flex flex-col gap-3 px-6 py-3 border-t border-(--border) sm:flex-row sm:items-center sm:justify-between">
             <p className="b4 text-(--text-low-emphasis)">
-              Menampilkan <span className="font-semibold text-(--text-medium-emphasis)">{paginatedData.length}</span> dari{" "}
-              <span className="font-semibold text-(--text-medium-emphasis)">{filtered.length}</span> user
+              {/* Menampilkan <span className="font-semibold text-(--text-medium-emphasis)">{paginatedData.length}</span> dari{" "} */}
+              Menampilkan total <span className="font-semibold text-(--text-medium-emphasis)">{filtered.length}</span> cabang
             </p>
 
             <div className="flex items-center gap-3">
@@ -319,7 +357,7 @@ function ManajemenCabangPage() {
                   currentPage={page}
                   totalPages={totalPages}
                   onPageChange={setPage}
-                  showFirstLast={false}
+                  showFirstLast
                   className="w-auto! justify-end!"
                 />
               )}
@@ -352,6 +390,13 @@ function ManajemenCabangPage() {
         cancelText="Batal"
         loading={isDeleting}
         variant="danger"
+        illustration={
+            <img
+            src={deleteIllustration}
+            alt=""
+            className="h-28 w-28 object-contain"
+          />
+        }
       />
       {/* Modal Detail */}
       <ModalDetailCabang

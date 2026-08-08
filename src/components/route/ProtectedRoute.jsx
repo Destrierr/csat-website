@@ -3,7 +3,7 @@ import useAppStore from "../../data/store/useAppStore";
 
 function ProtectedRoute({ allowedRoles }) {
   const role = useAppStore((state) => state.role);
-  const token = localStorage.getItem("token");
+  const token = sessionStorage.getItem("token");
 
   if (!token) return <Navigate to="/" replace />;
   if (allowedRoles && !allowedRoles.includes(role)) {

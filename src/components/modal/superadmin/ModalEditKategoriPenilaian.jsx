@@ -22,7 +22,7 @@ function ModalEditkategoriPenilaian({ open, onClose, onSubmit, data }) {
 
   const { data: posisiData, isLoading: isLoadingPosisi } = useQuery({
     queryKey: ["posisi"],
-    queryFn: () => getPosisiService({ limit: 100, offset: 0, status: "" }),
+    queryFn: () => getPosisiService({ limit: 100, offset: 1, status: "" }),
     enabled: open,
   });
 

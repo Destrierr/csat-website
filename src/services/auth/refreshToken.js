@@ -22,7 +22,7 @@ const generateTimestamp = () => {
 };
 
 export async function refreshTokenService() {
-  const refreshToken = localStorage.getItem("refresh_token");
+  const refreshToken = sessionStorage.getItem("refresh_token");
 
   if (!refreshToken) {
     throw { message: "Refresh token tidak ditemukan" };
@@ -58,9 +58,9 @@ export async function refreshTokenService() {
       throw { message: "access_token tidak ditemukan pada response refresh" };
     }
 
-    localStorage.setItem("token", newAccessToken);
+    sessionStorage.setItem("token", newAccessToken);
     if (newRefreshToken) {
-      localStorage.setItem("refresh_token", newRefreshToken);
+      sessionStorage.setItem("refresh_token", newRefreshToken);
     }
 
     return response.data;

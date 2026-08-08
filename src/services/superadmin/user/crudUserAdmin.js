@@ -34,7 +34,7 @@ export async function createUserCabangService({
 
 export async function getUserCabangService({
   limit = 10,
-  offset = 0,
+  offset =  1,
   name = "",
   username = "",
   rolename = "",

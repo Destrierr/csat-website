@@ -21,6 +21,7 @@ import {
   deleteKategoriPenilaianPegawaiService,
 } from "../../services/superadmin/pertanyaan/crudKategoriPenilaianPegawai";
 import { useDebounce } from "../../data/hooks/useDebounce";
+import deleteIllustration from "../../assets/warning.png";
 
 function ManajemenKategoriPenilaianPage() {
   const queryClient = useQueryClient();
@@ -43,7 +44,7 @@ function ManajemenKategoriPenilaianPage() {
 
   const queryParams = {
     limit: 10,
-    offset: 0,
+    offset: 1,
     name: debouncedSearch,
     status: "",
   };
@@ -109,7 +110,7 @@ function ManajemenKategoriPenilaianPage() {
         showAlert(
           "warning",
           "Gagal menambah kategori",
-          err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+          err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
         );
       }
     };  
@@ -128,7 +129,7 @@ function ManajemenKategoriPenilaianPage() {
           showAlert(
             "warning",
             "Gagal memperbarui kategori penilaian",
-            err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+            err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
           );
         }
       };
@@ -146,7 +147,7 @@ function ManajemenKategoriPenilaianPage() {
                   showAlert(
                     "warning",
                     "Gagal menghapus kategori penilaian",
-                    err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+                    err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
                   );
                 } finally {
                   setIsDeleting(false);
@@ -236,7 +237,7 @@ function ManajemenKategoriPenilaianPage() {
           <div className="p-4">
             {isError ? (
               <p className="b4 text-(--text-danger) px-2 py-6 text-center">
-                Gagal memuat data: {error?.message || "Terjadi kesalahan."}
+                Gagal memuat data: {error?.message || "Coba muat ulang halaman."}
               </p>
             ) : (
             <Table
@@ -297,6 +298,13 @@ function ManajemenKategoriPenilaianPage() {
           cancelText="Batal"
           loading={isDeleting}
           variant="danger"
+          illustration={
+                    <img
+                      src={deleteIllustration}
+                      alt=""
+                      className="h-28 w-28 object-contain"
+                    />
+                  }
         />
     </div>
   );

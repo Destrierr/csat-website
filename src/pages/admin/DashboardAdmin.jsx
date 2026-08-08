@@ -59,7 +59,7 @@ function DashboardAdminPage() {
     range: activeRange,
   };
 
-  const { data, isLoading, isError, error, isFetching } = useQuery({
+  const { data, isLoading, isFetching } = useQuery({
     queryKey: ["dashboardAdmin", queryParams],
     queryFn: () => getDashboardAdminService(queryParams),
     placeholderData: keepPreviousData,
@@ -77,7 +77,7 @@ function DashboardAdminPage() {
   const stats = [
     {
       label: "Rating Cabang Saat Ini",
-      value: formatDecimalID(cards.rating_cabang, 2),
+      value: formatDecimalID(cards.rating_cabang ?? 0),
       icon: <StarIcon className="w-5 h-5" />,
       color: "green",
       onDetail: () => {},
@@ -200,12 +200,6 @@ function DashboardAdminPage() {
             </div>
           </div>
         </div>
-
-        {isError && (
-          <p className="mb-6 text-center text-sm text-red-500">
-            Gagal memuat data dashboard: {error?.message || "Terjadi kesalahan."}
-          </p>
-        )}
 
         {/* Kolom Pegawai terbaik, Rating pegawai hari ini, Statistik per posisi */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">

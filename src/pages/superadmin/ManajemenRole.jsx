@@ -12,6 +12,10 @@ import ModalEditRole from "../../components/modal/superadmin/ModalEditRole";
 import { ModalConfirm } from "../../components/modal/Modal";
 import { createRoleService, getRoleService, updateRoleService, deleteRoleService } from "../../services/superadmin/role/crudRole";
 import { useDebounce } from "../../data/hooks/useDebounce";
+import noDataIllustration from "../../assets/no-data.png";
+import failedLoadIllustration from "../../assets/failed-loaddata.png";
+import notFoundIllustration from "../../assets/not-found.png";
+import deleteIllustration from "../../assets/warning.png";
 
 function ManajemenRolePage() {
   const queryClient = useQueryClient();
@@ -35,7 +39,7 @@ function ManajemenRolePage() {
 
   const queryParams = {
     limit: 100,
-    offset: 0,
+    offset: 1,
     rolename: debouncedSearch,
     status: filterStatus || "",
   };
@@ -118,7 +122,7 @@ function ManajemenRolePage() {
       showAlert(
         "warning",
         "Gagal menambah role",
-        err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+        err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
       );
     }
   };
@@ -137,7 +141,7 @@ function ManajemenRolePage() {
       showAlert(
         "warning",
         "Gagal memperbarui role",
-        err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+        err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
       );
     }
   };
@@ -155,12 +159,20 @@ function ManajemenRolePage() {
       showAlert(
         "warning",
         "Gagal menghapus role",
-        err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+        err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
       );
     } finally {
       setIsDeleting(false);
     }
   };
+
+  const viewState = isError
+    ? "error"
+    : !isLoading && roleData.length === 0
+    ? "no-data"
+    : !isLoading && filteredWithNumber.length === 0
+    ? "not-found"
+    : "table";
 
   return (
     <div className="flex flex-col h-full">
@@ -212,11 +224,37 @@ function ManajemenRolePage() {
           </div>
 
           {/* Table */}
-          {isError ? (
-            <p className="b4 text-(--text-danger) px-2 py-6 text-center">
-              Gagal memuat data role: {error?.message || "Terjadi kesalahan."}
-            </p>
-          ) : (
+          {viewState === "error" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={failedLoadIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-danger)">Gagal memuat data role</p>
+                <p className="b4 text-(--text-low-emphasis)">{error?.message || "Coba muat ulang halaman."}</p>
+              </div>
+            </div>
+          )}
+
+          {viewState === "no-data" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={noDataIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-medium-emphasis)">Belum ada data role</p>
+                <p className="b4 text-(--text-low-emphasis)">Mulai dengan menambahkan role baru</p>
+              </div>
+            </div>
+          )}
+
+          {viewState === "not-found" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={notFoundIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-medium-emphasis)">Role tidak ditemukan</p>
+                <p className="b4 text-(--text-low-emphasis)">Coba ubah kata kunci pencarian yang digunakan</p>
+              </div>
+            </div>
+          )}
+
+          {(viewState === "table" || isLoading) && (
             <div className="p-4">
               <Table
                 columns={columns}
@@ -226,7 +264,6 @@ function ManajemenRolePage() {
                 selectable={false}
                 rowActions={rowActions}
                 actionsHeader="Aksi"
-                loading={isLoading}
               />
             </div>
           )}
@@ -234,8 +271,8 @@ function ManajemenRolePage() {
           {/* Footer */}
           <div className="px-6 py-3 border-t border-(--border) flex items-center justify-between">
             <p className="b4 text-(--text-low-emphasis)">
-              Menampilkan <span className="font-semibold text-(--text-medium-emphasis)">{filtered.length}</span> dari{" "}
-              <span className="font-semibold text-(--text-medium-emphasis)">{roleData.length}</span> role
+              {/* Menampilkan <span className="font-semibold text-(--text-medium-emphasis)">{filtered.length}</span> dari{" "} */}
+              Menampilkan total <span className="font-semibold text-(--text-medium-emphasis)">{roleData.length}</span> role
             </p>
             {isFetching && !isLoading && (
               <span className="b4 text-(--text-active)">Memperbarui...</span>
@@ -268,6 +305,13 @@ function ManajemenRolePage() {
         cancelText="Batal"
         loading={isDeleting}
         variant="danger"
+        illustration={
+            <img
+            src={deleteIllustration}
+            alt=""
+            className="h-28 w-28 object-contain"
+          />
+        }
       />
     </div>
   );

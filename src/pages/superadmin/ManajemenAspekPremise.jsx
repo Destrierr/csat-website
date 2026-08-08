@@ -29,6 +29,7 @@ import {
   deleteSubKategoriPremiseService,
 } from "../../services/superadmin/pertanyaan/crudKategoriPremise";
 import { useDebounce } from "../../data/hooks/useDebounce";
+import deleteIllustration from "../../assets/warning.png";
 
 function ManajemenAspekPremisePage() {
   const queryClient = useQueryClient();
@@ -54,7 +55,7 @@ function ManajemenAspekPremisePage() {
 
   const queryParams = {
     limit: 10,
-    offset: 0,
+    offset: 1,
     name: debouncedSearch,
     status: "",
   };
@@ -183,7 +184,7 @@ function ManajemenAspekPremisePage() {
       showAlert(
         "warning",
         "Gagal menambah aspek premise",
-        err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+        err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
       );
     }
   };
@@ -198,7 +199,7 @@ function ManajemenAspekPremisePage() {
       showAlert(
         "warning",
         "Gagal menambah kategori premise",
-        err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+        err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
       );
     }
   };
@@ -218,7 +219,7 @@ function ManajemenAspekPremisePage() {
             showAlert(
               "warning",
               "Gagal memperbarui kategori penilaian",
-              err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+              err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
             );
           }
         };
@@ -237,7 +238,7 @@ function ManajemenAspekPremisePage() {
             showAlert(
             "warning",
             "Gagal memperbarui kategori penilaian",
-            err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+            err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
           );
         }
       };
@@ -255,7 +256,7 @@ function ManajemenAspekPremisePage() {
         showAlert(
           "warning",
           "Gagal menghapus data",
-          err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+          err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
         );
       } finally {
         setIsDeletingAspek(false);
@@ -275,7 +276,7 @@ function ManajemenAspekPremisePage() {
         showAlert(
           "warning",
           "Gagal menghapus data",
-          err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+          err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
         );
       } finally {
         setIsDeletingKategori(false);
@@ -349,7 +350,7 @@ function ManajemenAspekPremisePage() {
           <div className="p-4">
             {isErrorKategori ? (
               <p className="b4 text-(--text-danger) px-2 py-6 text-center">
-                Gagal memuat data aspek premise: {errorKategori?.message || "Terjadi kesalahan."}
+                Gagal memuat data aspek premise: {errorKategori?.message || "Coba muat ulang halaman."}
               </p>
             ) : (
               <Table
@@ -423,7 +424,7 @@ function ManajemenAspekPremisePage() {
           <div className="p-4">
             {isErrorSubKategori ? (
               <p className="b4 text-(--text-danger) px-2 py-6 text-center">
-                Gagal memuat data kategori premise: {errorSubKategori?.message || "Terjadi kesalahan."}
+                Gagal memuat data kategori premise: {errorSubKategori?.message || "Coba muat ulang halaman."}
               </p>
             ) : (
               <Table
@@ -498,6 +499,13 @@ function ManajemenAspekPremisePage() {
         cancelText="Batal"
         loading={isDeletingAspek}
         variant="danger"
+        illustration={
+                  <img
+                    src={deleteIllustration}
+                    alt=""
+                    className="h-28 w-28 object-contain"
+                  />
+                }
       />
 
       {/* Modal Delete */}
@@ -512,6 +520,13 @@ function ManajemenAspekPremisePage() {
         cancelText="Batal"
         loading={isDeletingKategori}
         variant="danger"
+        illustration={
+                  <img
+                    src={deleteIllustration}
+                    alt=""
+                    className="h-28 w-28 object-contain"
+                  />
+                }
       />
     </div>
   );

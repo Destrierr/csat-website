@@ -92,7 +92,7 @@ function PengaturanPage() {
       showAlert(
         "warning",
         "Gagal mengubah kata sandi",
-        err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi."
+        err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi."
       );
     } finally {
       setSubmitting(false);

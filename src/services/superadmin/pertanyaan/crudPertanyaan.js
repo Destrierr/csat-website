@@ -25,7 +25,7 @@ export async function createPertanyaanService({ question, positionid, subcategor
 
 export async function getPertanyaanService({
   limit = 10,
-  offset = 0,
+  offset =  1,
   name = "",
   type = "",
   status = "",

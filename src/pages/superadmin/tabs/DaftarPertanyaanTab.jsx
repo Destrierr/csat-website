@@ -36,6 +36,10 @@ import {
 import { getKategoriPenilaianPegawaiService } from "../../../services/superadmin/pertanyaan/crudKategoriPenilaianPegawai";
 import { getSubKategoriPremiseService } from "../../../services/superadmin/pertanyaan/crudKategoriPremise";
 import { useDebounce } from "../../../data/hooks/useDebounce";
+import noDataIllustration from "../../../assets/no-data.png";
+import failedLoadIllustration from "../../../assets/failed-loaddata.png";
+import notFoundIllustration from "../../../assets/not-found.png";
+import deleteIllustration from "../../../assets/warning.png";
 
 function KategoriPill({ type }) {
   const isPegawai = type === "PETUGAS";
@@ -118,25 +122,29 @@ function DaftarPertanyaanTab({ pendingStatusFilter, onConsumePendingStatusFilter
     onConsumePendingStatusFilter();
   }, [pendingStatusFilter, onConsumePendingStatusFilter]);
 
-  const { data: petugasData, isLoading: isLoadingPetugas, isFetching: isFetchingPetugas } = useQuery({
+  const petugasQuery = useQuery({
     queryKey: ["pertanyaan", "PETUGAS"],
-    queryFn: () => getPertanyaanService({ limit: 100, offset: 0, type: "PETUGAS" }),
+    queryFn: () => getPertanyaanService({ limit: 100, offset: 1, type: "PETUGAS" }),
   });
+  const { data: petugasData, isLoading: isLoadingPetugas, isFetching: isFetchingPetugas } = petugasQuery;
 
-  const { data: premisesData, isLoading: isLoadingPremises, isFetching: isFetchingPremises } = useQuery({
+  const premisesQuery = useQuery({
     queryKey: ["pertanyaan", "PREMISES"],
-    queryFn: () => getPertanyaanService({ limit: 100, offset: 0, type: "PREMISES" }),
+    queryFn: () => getPertanyaanService({ limit: 100, offset: 1, type: "PREMISES" }),
   });
+  const { data: premisesData, isLoading: isLoadingPremises, isFetching: isFetchingPremises } = premisesQuery;
 
-  const { data: subCategoryPetugasData, isLoading: isLoadingSubPetugas } = useQuery({
+  const subPetugasQuery = useQuery({
     queryKey: ["subcategory", "petugas"],
-    queryFn: () => getKategoriPenilaianPegawaiService({ limit: 100, offset: 0 }),
+    queryFn: () => getKategoriPenilaianPegawaiService({ limit: 100, offset: 1 }),
   });
+  const { data: subCategoryPetugasData, isLoading: isLoadingSubPetugas } = subPetugasQuery;
 
-  const { data: subCategoryPremiseData, isLoading: isLoadingSubPremise } = useQuery({
+  const subPremiseQuery = useQuery({
     queryKey: ["subcategory", "premises"],
-    queryFn: () => getSubKategoriPremiseService({ limit: 100, offset: 0 }),
+    queryFn: () => getSubKategoriPremiseService({ limit: 100, offset: 1 }),
   });
+  const { data: subCategoryPremiseData, isLoading: isLoadingSubPremise } = subPremiseQuery;
   
 
   const isLoading =
@@ -268,7 +276,7 @@ function DaftarPertanyaanTab({ pendingStatusFilter, onConsumePendingStatusFilter
       queryClient.invalidateQueries({ queryKey: ["cardQuestion"] });
       setIsModalOpen(false);
     } catch (err) {
-      showAlert("warning", "Gagal menambah pertanyaan", err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.");
+      showAlert("warning", "Gagal menambah pertanyaan", err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.");
     }
   };
 
@@ -286,7 +294,7 @@ function DaftarPertanyaanTab({ pendingStatusFilter, onConsumePendingStatusFilter
       queryClient.invalidateQueries({ queryKey: ["cardQuestion"] });
       setIsModalEditOpen(false);
     } catch (err) {
-      showAlert("warning", "Gagal memperbarui pertanyaan", err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.");
+      showAlert("warning", "Gagal memperbarui pertanyaan", err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.");
     }
   };
 
@@ -301,7 +309,7 @@ function DaftarPertanyaanTab({ pendingStatusFilter, onConsumePendingStatusFilter
       setIsModalDeleteOpen(false);
       setDeleteTarget(null);
     } catch (err) {
-      showAlert("warning", "Gagal menghapus pertanyaan", err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.");
+      showAlert("warning", "Gagal menghapus pertanyaan", err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.");
     } finally {
       setIsDeleting(false);
     }
@@ -309,6 +317,19 @@ function DaftarPertanyaanTab({ pendingStatusFilter, onConsumePendingStatusFilter
 
   const isAddPetugas = addType === "PETUGAS";
   const isEditPetugas = selectedRow ? selectedRow?.type === "PETUGAS" || addType === "PETUGAS" : addType === "PETUGAS";
+
+  const isError =
+    petugasQuery.isError || premisesQuery.isError || subPetugasQuery.isError || subPremiseQuery.isError;
+  
+  const queryError = petugasQuery.error || premisesQuery.error || subPetugasQuery.error || subPremiseQuery.error;
+
+  const viewState = isError
+    ? "error"
+    : !isLoading && allQuestions.length === 0
+    ? "no-data"
+    : !isLoading && filteredWithNumber.length === 0
+    ? "not-found"
+    : "table";
 
   return (
     <>
@@ -392,23 +413,54 @@ function DaftarPertanyaanTab({ pendingStatusFilter, onConsumePendingStatusFilter
       </div>
 
       <div className="p-4">
-        <Table
-          columns={columns}
-          data={paginatedData}
-          loading={isLoading}
-          rowKey="id"
-          selectable={false}
-          rowActions={rowActions}
-          actionsHeader="Aksi"
-          loading={isLoading}
-        />
+        {viewState === "error" && (
+        <div className="flex flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+          <img src={failedLoadIllustration} alt="" className="w-32 h-32 object-contain" />
+          <div>
+              <p className="b4 font-medium text-(--text-danger)">Gagal memuat data pertanyaan</p>
+              <p className="b4 text-(--text-low-emphasis)">{queryError?.message || "Coba muat ulang halaman."}</p>
+            </div>
+          </div>
+      )}
+
+      {viewState === "no-data" && (
+        <div className="flex flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+          <img src={noDataIllustration} alt="" className="w-32 h-32 object-contain" />
+          <div>
+              <p className="b4 font-medium text-(--text-medium-emphasis)">Belum ada data pertanyaan</p>
+              <p className="b4 text-(--text-low-emphasis)">Mulai dengan menambahkan pertanyaan baru</p>
+          </div>
+        </div>
+      )}
+
+      {viewState === "not-found" && (
+        <div className="flex flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+          <img src={notFoundIllustration} alt="" className="w-32 h-32 object-contain" />
+          <p className="b4 font-medium text-(--text-medium-emphasis)">Pertanyaan tidak ditemukan</p>
+          <p className="b4 text-(--text-low-emphasis)">Coba ubah kata kunci pencarian atau filter yang digunakan</p>
+        </div>
+      )}
+
+      {(viewState === "table" || isLoading) && (
+        <div className="p-4">
+          <Table
+            columns={columns}
+            data={paginatedData}
+            loading={isLoading}
+            rowKey="id"
+            selectable={false}
+            rowActions={rowActions}
+            actionsHeader="Aksi"
+          />
+        </div>
+      )}
       </div>
 
      {/* Footer */}
       <div className="flex flex-col gap-3 px-6 py-3 border-t border-(--border) sm:flex-row sm:items-center sm:justify-between">
         <p className="b4 text-(--text-low-emphasis)">
-            Menampilkan <span className="font-semibold text-(--text-medium-emphasis)">{paginatedData.length}</span> dari{" "}
-            <span className="font-semibold text-(--text-medium-emphasis)">{filtered.length}</span> data
+            {/* Menampilkan <span className="font-semibold text-(--text-medium-emphasis)">{paginatedData.length}</span> dari{" "} */}
+            Menampilkan total <span className="font-semibold text-(--text-medium-emphasis)">{filtered.length}</span> pertanyaan
         </p>
 
         <div className="flex items-center gap-3">
@@ -421,7 +473,7 @@ function DaftarPertanyaanTab({ pendingStatusFilter, onConsumePendingStatusFilter
                 currentPage={page}
                 totalPages={totalPages}
                 onPageChange={setPage}
-                showFirstLast={false}
+                showFirstLast
                 className="w-auto! justify-end!"
             />
             )}
@@ -450,6 +502,13 @@ function DaftarPertanyaanTab({ pendingStatusFilter, onConsumePendingStatusFilter
         cancelText="Batal"
         loading={isDeleting}
         variant="danger"
+        illustration={
+            <img
+            src={deleteIllustration}
+            alt=""
+            className="h-28 w-28 object-contain"
+          />
+        }
       />
     </>
   );

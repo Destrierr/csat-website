@@ -25,7 +25,7 @@ export async function createSubKategoriPremiseService({ name }) {
 
 export async function getKategoriPremiseService({
   limit = 10,
-  offset = 0,
+  offset =  1,
   name = "",
   status = "",
 } = {}) {
@@ -44,7 +44,7 @@ export async function getKategoriPremiseService({
 
 export async function getSubKategoriPremiseService({
   limit = 10,
-  offset = 0,
+  offset =  1,
   name = "",
   status = "",
 } = {}) {

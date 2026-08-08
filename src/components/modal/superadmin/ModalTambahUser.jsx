@@ -52,14 +52,14 @@ function ModalTambahUser({ open, onClose, onSubmit }) {
   // (bukan Role), kasih tahu saya nama service-nya, tinggal ganti query ini.
   const { data: roleData, isLoading: isLoadingRole } = useQuery({
     queryKey: ["roles"],
-    queryFn: () => getRoleService({ limit: 100, offset: 0, status: "" }),
+    queryFn: () => getRoleService({ limit: 100, offset: 1, status: "" }),
     enabled: open,
   });
 
   // Fetch cabang dari API — hanya jalan saat modal open
   const { data: cabangData, isLoading: isLoadingCabang } = useQuery({
     queryKey: ["branches"],
-    queryFn: () => getCabangService({ limit: 100, offset: 0 }),
+    queryFn: () => getCabangService({ limit: 100, offset: 1 }),
     enabled: open,
   });
 
@@ -121,7 +121,7 @@ function ModalTambahUser({ open, onClose, onSubmit }) {
     form.name &&
     form.email &&
     form.mobilenumber &&
-    form.status &&
+    // form.status &&
     form.roleid &&
     form.branchid &&
     form.username &&
@@ -251,7 +251,7 @@ function ModalTambahUser({ open, onClose, onSubmit }) {
             />
 
             {/* Dropdown Status User */}
-            <div className="flex flex-col gap-1.5">
+            {/* <div className="flex flex-col gap-1.5">
               <label className="b4 font-medium text-(--text-high-emphasis)">Status User</label>
               <Dropdown
                 leftIcon={BriefcaseIcon}
@@ -261,7 +261,7 @@ function ModalTambahUser({ open, onClose, onSubmit }) {
                 placeholder="Status User"
                 width="100%"
               />
-            </div>
+            </div> */}
 
             {/* Dropdown Role User (data role) */}
             <div className="flex flex-col gap-1.5">
@@ -287,6 +287,7 @@ function ModalTambahUser({ open, onClose, onSubmit }) {
                 onChange={handleSelectChange("branchid")}
                 placeholder={isLoadingCabang ? "Memuat kantor tugas..." : "Pilih Kantor tugas"}
                 width="100%"
+                searchable
                 disabled={isLoadingCabang}
               />
             </div>

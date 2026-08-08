@@ -14,7 +14,7 @@ export async function createLabelRatingService({ value, label }) {
 
 export async function getLabelRatingService({
   limit = 10,
-  offset = 0,
+  offset =  1,
   value = 0,
   label = "",
   status = "",

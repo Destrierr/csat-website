@@ -24,14 +24,35 @@ export async function createPegawaiCabangService({
   }
 }
 
+export async function importPegawaiService(file) {
+  try {
+    const formData = new FormData();
+
+    formData.append("file", file);
+
+    const response = await axiosInstance.post(
+      "/v1/dashboard/importemployee",
+      formData
+    );
+
+    return response.data;
+  } catch (error) {
+    throw (
+      error.response?.data || {
+        message: "Gagal mengimport data pegawai",
+      }
+    );
+  }
+}
+
 export async function getPegawaiCabangService({
   limit = 10,
-  offset = 0,
-  name = "",
-  nip = "",
-  positionname = "",
-  branchname = "",
-  status = "",
+  offset =  1,
+  name,
+  nip,
+  positionname,
+  branchname,
+  status,
 } = {}) {
   try {
     const response = await axiosInstance.post("/v1/dashboard/getemployee", {
@@ -71,7 +92,7 @@ export async function updatePhotoPegawaiCabangService({
     formData.append("id", id);
     formData.append("photoProfile", photoProfile);
 
-    const response = await axiosInstance.post("/v1/dashboard/updateprofileemployee", formData);
+    const response = await axiosInstance.put("/v1/dashboard/updateprofileemployee", formData);
     return response.data;
   } catch (error) {
     throw error.response?.data || { message: "Gagal memperbarui foto pegawai cabang" };

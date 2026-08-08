@@ -47,10 +47,17 @@ function Dropdown({
   const [isFocused, setIsFocused] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [triggerQuery, setTriggerQuery] = useState("");
+  // Menandai bahwa triggerQuery saat ini berasal dari ketikan user (untuk
+  // search), bukan dari label opsi yang otomatis di-sync saat value berubah.
+  // Tanpa flag ini, label opsi terpilih (mis. "Aktif") ikut dipakai sebagai
+  // filter dan bisa menyembunyikan opsi lain yang labelnya tidak mengandung
+  // substring yang sama (mis. "Mutasi" hilang saat "Aktif" terpilih, karena
+  // "Nonaktif" masih match tapi "Mutasi" tidak).
+  const [isTypingSearch, setIsTypingSearch] = useState(false);
 
   const selectedValue = isControlled ? value : internalValue;
   const isPanelVariant = variant === "panel";
-  const showMenuSearch = searchable || isPanelVariant;
+  const showMenuSearch = isPanelVariant;
   const selectedOption = useMemo(
     () => options.find((option) => option.value === selectedValue),
     [options, selectedValue],
@@ -59,9 +66,9 @@ function Dropdown({
 
   const activeQuery = isPanelVariant
     ? searchQuery
-    : searchQuery.trim()
-      ? searchQuery
-      : triggerQuery;
+    : isTypingSearch
+      ? triggerQuery
+      : "";
 
   const filteredOptions = useMemo(() => {
     const query = activeQuery.trim().toLowerCase();
@@ -110,11 +117,20 @@ function Dropdown({
     if (!isOpen && searchQuery) {
       setSearchQuery("");
     }
-  }, [isOpen, searchQuery]);
+    if (!isOpen && isTypingSearch) {
+      // Dropdown ditutup tanpa memilih opsi baru (mis. user ketik untuk cari
+      // lalu klik keluar) — reset flag supaya triggerQuery kembali disinkronkan
+      // murni dari selectedOption, bukan dari sisa ketikan pencarian.
+      setIsTypingSearch(false);
+    }
+  }, [isOpen, searchQuery, isTypingSearch]);
 
   useEffect(() => {
     if (isPanelVariant) return;
     setTriggerQuery(selectedOption?.label ?? "");
+    // Sinkronisasi ini berasal dari value/selectedOption, bukan dari ketikan
+    // user, jadi bukan bagian dari pencarian.
+    setIsTypingSearch(false);
   }, [isPanelVariant, selectedOption]);
 
   const handleToggle = () => {
@@ -141,6 +157,7 @@ function Dropdown({
     setIsOpen(false);
     setTriggerQuery(option.label);
     setSearchQuery("");
+    setIsTypingSearch(false);
     buttonRef.current?.focus();
   };
 
@@ -155,6 +172,7 @@ function Dropdown({
 
     setTriggerQuery("");
     setSearchQuery("");
+    setIsTypingSearch(false);
     onChange?.(null, event);
     setIsOpen(false);
 
@@ -271,6 +289,7 @@ function Dropdown({
             aria-autocomplete="list"
             value={triggerQuery}
             disabled={disabled}
+            readOnly={!searchable}
             onFocus={() => {
               setIsFocused(true);
               setIsOpen(true);
@@ -278,6 +297,13 @@ function Dropdown({
             onBlur={() => setIsFocused(false)}
             onChange={(event) => {
               setTriggerQuery(event.target.value);
+              if (searchable) {
+                // Hanya tandai sebagai pencarian aktif kalau dropdown ini
+                // memang dikonfigurasi searchable — mencegah dropdown
+                // non-searchable (mis. Status/Posisi Pegawai) ikut memfilter
+                // opsi hanya karena user mengetik di trigger.
+                setIsTypingSearch(true);
+              }
               if (!isOpen) {
                 setIsOpen(true);
               }
@@ -287,6 +313,7 @@ function Dropdown({
             aria-controls={isOpen ? listboxId : undefined}
             className={cn(
               "min-h-9 w-full bg-transparent text-left text-[15px] leading-5 font-normal focus:outline-none",
+              !searchable ? "cursor-pointer" : "",
               hasSelectedOption
                 ? "text-(--text-high-emphasis) placeholder:text-(--text-medium-emphasis)"
                 : isActiveTriggerState
@@ -387,6 +414,7 @@ function Dropdown({
                         setSearchQuery(nextValue);
                         if (!isPanelVariant) {
                           setTriggerQuery(nextValue);
+                          setIsTypingSearch(true);
                         }
                       }}
                       placeholder={searchPlaceholder}

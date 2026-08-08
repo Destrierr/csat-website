@@ -20,6 +20,7 @@ import { ChevronDownIcon,
 import { logoutService } from "../../services/auth/auth";
 import useAppStore from "../../data/store/useAppStore";
 import { ModalConfirm } from "../modal/Modal";
+import deleteIllustration from "../../assets/warning.png";
 
 // ── Icons ──────────────────────────────────────────────────────────────────
 const IconDashboard = (props) => (
@@ -512,6 +513,13 @@ function Sidebar({
         cancelText="Batal"
         loading={loggingOut}
         variant="danger"
+        illustration={
+            <img
+            src={deleteIllustration}
+            alt=""
+            className="h-28 w-28 object-contain"
+          />
+        }
       />
     </nav>
   );

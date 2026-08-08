@@ -11,6 +11,10 @@ import {
   deleteLabelRatingService,
 } from "../../../services/superadmin/pertanyaan/crudLabelRating";
 import { useDebounce } from "../../../data/hooks/useDebounce";
+import noDataIllustration from "../../../assets/no-data.png";
+import failedLoadIllustration from "../../../assets/failed-loaddata.png";
+import notFoundIllustration from "../../../assets/not-found.png";
+import deleteIllustration from "../../../assets/warning.png";
 
 function AturLabelRatingTab() {
   const queryClient = useQueryClient();
@@ -30,7 +34,7 @@ function AturLabelRatingTab() {
     setAlert({ type, title, description, key: Date.now() });
   };
 
-  const labelRatingQueryParams = { limit: 10, offset: 0, name: debouncedSearchLabelRating, status: "" };
+  const labelRatingQueryParams = { limit: 10, offset: 1, name: debouncedSearchLabelRating, status: "" };
 
   const {
     data: labelRatingData,
@@ -74,7 +78,7 @@ function AturLabelRatingTab() {
       queryClient.invalidateQueries({ queryKey: ["labelRating"] });
       setIsModalEditLabelRatingOpen(false);
     } catch (err) {
-      showAlert("warning", "Gagal memperbarui label rating", err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.");
+      showAlert("warning", "Gagal memperbarui label rating", err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.");
     }
   };
 
@@ -88,11 +92,19 @@ function AturLabelRatingTab() {
       setIsModalDeleteLabelRatingOpen(false);
       setDeleteTargetLabelRating(null);
     } catch (err) {
-      showAlert("warning", "Gagal menghapus label rating", err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.");
+      showAlert("warning", "Gagal menghapus label rating", err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.");
     } finally {
       setIsDeletingLabelRating(false);
     }
   };
+
+  const viewState = isErrorLabelRating
+    ? "error"
+    : !isLoadingLabelRating && labelRatingList.length === 0
+    ? "no-data"
+    : !isLoadingLabelRating && filteredLabelRating.length === 0
+    ? "not-found"
+    : "table";
 
   return (
     <div className="p-6 space-y-6">
@@ -117,15 +129,38 @@ function AturLabelRatingTab() {
         </div>
 
         <div className="p-4">
-          {isErrorLabelRating ? (
-            <p className="b4 text-(--text-danger) px-2 py-6 text-center">
-              Gagal memuat data: {errorLabelRating?.message || "Terjadi kesalahan."}
-            </p>
-          ) : (
+          {viewState === "error" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={failedLoadIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-danger)">Gagal memuat data label rating</p>
+                <p className="b4 text-(--text-low-emphasis)">{errorLabelRating?.message || "Coba muat ulang halaman."}</p>
+              </div>
+            </div>
+          )}
+
+          {viewState === "no-data" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={noDataIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                  <p className="b4 font-medium text-(--text-medium-emphasis)">Belum ada data label rating</p>
+                  <p className="b4 text-(--text-low-emphasis)">Mulai dengan menambahkan label rating</p>
+              </div>
+            </div>
+          )}
+
+          {viewState === "not-found" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={notFoundIllustration} alt="" className="w-32 h-32 object-contain" />
+              <p className="b4 font-medium text-(--text-medium-emphasis)">Label rating tidak ditemukan</p>
+              <p className="b4 text-(--text-low-emphasis)">Coba ubah kata kunci pencarian</p>
+            </div>
+          )}
+
+          {(viewState === "table" || isLoadingLabelRating) && (
             <Table
               columns={labelRatingColumns}
               data={filteredLabelRating}
-              // loading={isLoading}
               rowKey="id"
               selectable={false}
               rowActions={rowActionsLabelRating}
@@ -137,10 +172,10 @@ function AturLabelRatingTab() {
 
         <div className="border-t border-(--border) px-6 py-3">
           <p className="b4 text-(--text-low-emphasis)">
-            Menampilkan{" "}
+            {/* Menampilkan{" "}
             <span className="font-semibold text-(--text-medium-emphasis)">{filteredLabelRating.length}</span>{" "}
-            dari{" "}
-            <span className="font-semibold text-(--text-medium-emphasis)">{labelRatingList.length}</span>{" "}
+            dari{" "} */}
+            Menampilkan total <span className="font-semibold text-(--text-medium-emphasis)">{labelRatingList.length}</span>{" "}
             label rating
           </p>
         </div>
@@ -163,6 +198,13 @@ function AturLabelRatingTab() {
         cancelText="Batal"
         loading={isDeletingLabelRating}
         variant="danger"
+        illustration={
+            <img
+            src={deleteIllustration}
+            alt=""
+            className="h-28 w-28 object-contain"
+            />
+          }
       />
     </div>
   );

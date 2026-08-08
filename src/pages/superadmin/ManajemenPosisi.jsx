@@ -12,6 +12,10 @@ import ModalEditPosisi from "../../components/modal/superadmin/ModalEditPosisi";
 import { ModalConfirm } from "../../components/modal/Modal";
 import { getPosisiService, createPosisiService, updatePosisiService, deletePosisiService } from "../../services/superadmin/posisi/crudPosisi";
 import { useDebounce } from "../../data/hooks/useDebounce";
+import noDataIllustration from "../../assets/no-data.png";
+import failedLoadIllustration from "../../assets/failed-loaddata.png";
+import notFoundIllustration from "../../assets/not-found.png";
+import deleteIllustration from "../../assets/warning.png";
 
 function ManajemenPosisiPage() {
   const queryClient = useQueryClient();
@@ -35,7 +39,7 @@ function ManajemenPosisiPage() {
 
   const queryParams = {
     limit: 100,
-    offset: 0,
+    offset: 1,
     name: debouncedSearch,
     status: filterStatus || "",
   };
@@ -118,7 +122,7 @@ function ManajemenPosisiPage() {
       showAlert(
         "warning",
         "Gagal menambah posisi",
-        err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+        err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
       );
     }
   };
@@ -137,7 +141,7 @@ function ManajemenPosisiPage() {
       showAlert(
         "warning",
         "Gagal memperbarui posisi",
-        err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+        err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
       );
     }
   };
@@ -155,12 +159,20 @@ function ManajemenPosisiPage() {
       showAlert(
         "warning",
         "Gagal menghapus posisi",
-        err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+        err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
       );
     } finally {
       setIsDeleting(false);
     }
   };
+
+  const viewState = isError
+    ? "error"
+    : !isLoading && posisiData.length === 0
+    ? "no-data"
+    : !isLoading && filteredWithNumber.length === 0
+    ? "not-found"
+    : "table";
 
   return (
     <div className="flex flex-col h-full">
@@ -212,11 +224,37 @@ function ManajemenPosisiPage() {
           </div>
 
           {/* Table */}
-          {isError ? (
-            <p className="b4 text-(--text-danger) px-2 py-6 text-center">
-              Gagal memuat data posisi: {error?.message || "Terjadi kesalahan."}
-            </p>
-          ) : (
+          {viewState === "error" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={failedLoadIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-danger)">Gagal memuat data posisi</p>
+                <p className="b4 text-(--text-low-emphasis)">{error?.message || "Coba muat ulang halaman."}</p>
+              </div>
+            </div>
+          )}
+
+          {viewState === "no-data" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={noDataIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-medium-emphasis)">Belum ada data posisi</p>
+                <p className="b4 text-(--text-low-emphasis)">Mulai dengan menambahkan posisi baru</p>
+              </div>
+            </div>
+          )}
+
+          {viewState === "not-found" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={notFoundIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-medium-emphasis)">Posisi tidak ditemukan</p>
+                <p className="b4 text-(--text-low-emphasis)">Coba ubah kata kunci pencarian yang digunakan</p>
+              </div>
+            </div>
+          )}
+
+          {(viewState === "table" || isLoading) && (
             <div className="p-4">
               <Table
                 columns={columns}
@@ -226,7 +264,6 @@ function ManajemenPosisiPage() {
                 selectable={false}
                 rowActions={rowActions}
                 actionsHeader="Aksi"
-                loading={isLoading}
               />
             </div>
           )}
@@ -234,8 +271,8 @@ function ManajemenPosisiPage() {
           {/* Footer */}
           <div className="px-6 py-3 border-t border-(--border) flex items-center justify-between">
             <p className="b4 text-(--text-low-emphasis)">
-              Menampilkan <span className="font-semibold text-(--text-medium-emphasis)">{filtered.length}</span> dari{" "}
-              <span className="font-semibold text-(--text-medium-emphasis)">{posisiData.length}</span> posisi
+              {/* Menampilkan <span className="font-semibold text-(--text-medium-emphasis)">{filtered.length}</span> dari{" "} */}
+              Menampilkan total <span className="font-semibold text-(--text-medium-emphasis)">{posisiData.length}</span> posisi
             </p>
             {isFetching && !isLoading && (
               <span className="b4 text-(--text-active)">Memperbarui...</span>
@@ -268,6 +305,13 @@ function ManajemenPosisiPage() {
         cancelText="Batal"
         loading={isDeleting}
         variant="danger"
+        illustration={
+           <img
+          src={deleteIllustration}
+          alt=""
+          className="h-28 w-28 object-contain"
+          />
+        }
       />
     </div>
   );

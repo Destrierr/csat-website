@@ -22,6 +22,19 @@ function getInitials(name = "") {
     .toUpperCase();
 }
 
+function getStatusBadge(status) {
+  switch (status) {
+    case "ACTIVE":
+      return { label: "Aktif", tone: "success" };
+    case "INACTIVE":
+      return { label: "Nonaktif", tone: "neutral" };
+    case "MUTATION":
+      return { label: "Mutasi", tone: "warning" };
+    default:
+      return { label: status || "—", tone: "neutral" };
+  }
+}
+
 // Baris detail dengan icon bulat di kiri, dipakai berulang di section bawah
 function InfoRow({ icon: Icon, label, children }) {
   return (
@@ -49,6 +62,8 @@ function ModalDetailPegawai({ open, onClose, data }) {
 
   const isActive = data.status === "ACTIVE";
 
+  const statusBadge = getStatusBadge(data.status);
+  
   return (
     <Modal open={open} onClose={onClose} title="Detail Pegawai" size="xl">
       <div className="flex flex-col gap-5">
@@ -96,13 +111,13 @@ function ModalDetailPegawai({ open, onClose, data }) {
             <InfoRow icon={UserIcon} label="Nama Lengkap">
               {data.name}
             </InfoRow>
-            <InfoRow icon={BriefcaseIcon} label="Jabatan">
+            <InfoRow icon={BriefcaseIcon} label="Posisi">
               {data.positionname}
             </InfoRow>
             <InfoRow icon={BoltIcon} label="Status">
               <Badge
-                label={isActive ? "Aktif" : "Nonaktif"}
-                tone={isActive ? "success" : "neutral"}
+                label={statusBadge.label}
+                tone={statusBadge.tone}
                 variant="outline"
                 size="small"
               />

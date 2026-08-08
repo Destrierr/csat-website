@@ -168,7 +168,7 @@ function KritikSaranPage() {
         description={
           submitError?.respMessage ||
           submitError?.message ||
-          "Terjadi kesalahan saat mengirim penilaian Anda. Silakan coba lagi."
+          "Coba muat ulang halaman saat mengirim penilaian Anda. Silakan coba lagi."
         }
         confirmText="Coba Lagi"
         cancelText="Tutup"

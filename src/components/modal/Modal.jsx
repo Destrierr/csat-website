@@ -1,7 +1,12 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { XMarkIcon } from "@heroicons/react/24/outline";
+import {
+  XMarkIcon,
+  ExclamationTriangleIcon,
+  TrashIcon,
+  InformationCircleIcon,
+} from "@heroicons/react/24/outline";
 import Button from "../button/Button";
 
 function Modal({
@@ -101,6 +106,13 @@ function Modal({
   );
 }
 
+// Default ikon & warna per-variant, dipakai kalau prop `illustration` tidak diisi
+const CONFIRM_VARIANT_META = {
+  danger: { icon: TrashIcon, color: "text-(--text-error)", bg: "bg-(--color-error-100)" },
+  warning: { icon: ExclamationTriangleIcon, color: "text-(--text-warning)", bg: "bg-(--color-warning-100)" },
+  primary: { icon: InformationCircleIcon, color: "text-(--color-primary-500)", bg: "bg-(--color-primary-100)" },
+};
+
 function ModalConfirm({
   open = false,
   onClose,
@@ -111,6 +123,7 @@ function ModalConfirm({
   cancelText = "Batal",
   loading = false,
   variant = "danger",
+  illustration, // opsional: kasih <img src="..." /> atau elemen custom untuk override icon default
 }) {
   const variantMap = {
     danger:  { tone: "error"   },
@@ -119,6 +132,8 @@ function ModalConfirm({
   };
 
   const { tone } = variantMap[variant] || variantMap.danger;
+  const meta = CONFIRM_VARIANT_META[variant] || CONFIRM_VARIANT_META.danger;
+  const Icon = meta.icon;
 
   return (
     <Modal
@@ -143,9 +158,19 @@ function ModalConfirm({
         </>
       }
     >
-      {description && (
-        <p className="b4 text-center text-(--text-medium-emphasis)">{description}</p>
-      )}
+      <div className="flex flex-col items-center gap-3 text-center">
+        {illustration ? (
+          illustration
+        ) : (
+          <span className={`flex h-14 w-14 items-center justify-center rounded-full ${meta.bg}`}>
+            <Icon className={`h-7 w-7 ${meta.color}`} aria-hidden="true" />
+          </span>
+        )}
+
+        {description && (
+          <p className="b4 text-(--text-medium-emphasis)">{description}</p>
+        )}
+      </div>
     </Modal>
   );
 }

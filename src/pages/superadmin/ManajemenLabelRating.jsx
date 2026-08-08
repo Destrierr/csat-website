@@ -16,6 +16,7 @@ import ModalTambahLabelRating from "../../components/modal/superadmin/ModalTamba
 import ModalEditLabelRating from "../../components/modal/superadmin/ModalEditLabelRating";
 import { createLabelRatingService, getLabelRatingService, updateLabelRatingService, deleteLabelRatingService } from "../../services/superadmin/pertanyaan/crudLabelRating";
 import { useDebounce } from "../../data/hooks/useDebounce";
+import deleteIllustration from "../../assets/warning.png";
 
 function ManajemenLabelRatingPage() {
   const queryClient = useQueryClient();
@@ -38,7 +39,7 @@ function ManajemenLabelRatingPage() {
 
   const queryParams = {
     limit: 10,
-    offset: 0,
+    offset: 1,
     name: debouncedSearch,
     status: "",
   };
@@ -110,7 +111,7 @@ function ManajemenLabelRatingPage() {
         showAlert(
           "warning",
           "Gagal menambah label rating",
-          err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+          err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
         );
       }
     };  
@@ -130,7 +131,7 @@ function ManajemenLabelRatingPage() {
           showAlert(
             "warning",
             "Gagal memperbarui label rating",
-            err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+            err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
           );
         }
       };
@@ -148,7 +149,7 @@ function ManajemenLabelRatingPage() {
             showAlert(
               "warning",
               "Gagal menghapus label rating",
-              err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+              err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
             );
           } finally {
             setIsDeleting(false);
@@ -237,7 +238,7 @@ function ManajemenLabelRatingPage() {
           <div className="p-4">
             {isError ? (
               <p className="b4 text-(--text-danger) px-2 py-6 text-center">
-                Gagal memuat data: {error?.message || "Terjadi kesalahan."}
+                Gagal memuat data: {error?.message || "Coba muat ulang halaman."}
               </p>
             ) : (
             <Table
@@ -296,6 +297,13 @@ function ManajemenLabelRatingPage() {
           cancelText="Batal"
           loading={isDeleting}
           variant="danger"
+          illustration={
+              <img
+              src={deleteIllustration}
+              alt=""
+              className="h-28 w-28 object-contain"
+              />
+            }
         />
     </div>
   );

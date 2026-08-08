@@ -26,7 +26,7 @@ axiosInstance.interceptors.request.use(
     try {
       console.log("🚀 INTERCEPTOR:", config.url);
 
-      const tokenRaw = localStorage.getItem("token") || "";
+      const tokenRaw = sessionStorage.getItem("token") || "";
       const token = tokenRaw.replace("Bearer ", "").trim();
 
       const method = (config.method || "GET").toUpperCase();
@@ -227,7 +227,7 @@ axiosInstance.interceptors.response.use(
 
         await refreshTokenService();
 
-        const newToken = localStorage.getItem("token");
+        const newToken = sessionStorage.getItem("token");
 
         originalRequest.headers.Authorization = `Bearer ${newToken}`;
 

@@ -18,6 +18,9 @@ import Pagination from "../../components/pagination/Pagination";
 import ModalDetailPegawai from "../../components/modal/superadmin/ModalDetailPegawai";
 import { getPegawaiCabangService, getPegawaiPhotoService } from "../../services/superadmin/pegawai/crudPegawai";
 import { useDebounce } from "../../data/hooks/useDebounce";
+import noDataIllustration from "../../assets/no-data.png";
+import failedLoadIllustration from "../../assets/failed-loaddata.png";
+import notFoundIllustration from "../../assets/not-found.png";
 
 function exportToCSV(data) {
   const headers = ["Nama", "NIP", "Posisi", "Cabang"];
@@ -93,34 +96,51 @@ function MonitoringPegawaiPage() {
   "Satpam": { label: "Satpam", icon: ShieldCheckIcon, color: "text-orange-600", bg: "bg-orange-50" },
 };
 
+  const isNipSearch = /^\d+$/.test(debouncedSearch);
+
   const queryParams = {
     limit: 100,
-    offset: 0,
-    name: debouncedSearch,
-    nip: "",
+    offset: 1,
+    name: isNipSearch ? "" : debouncedSearch,
+    nip: isNipSearch ? debouncedSearch : "",
     positionname: filterPosisi || "",
     branchname: filterCabang || "",
     status: "",
   };
 
-  const { data, isLoading, isError, error, isFetching } = useQuery({
-    queryKey: ["pegawaiCabang", queryParams],
-    queryFn: () => getPegawaiCabangService(queryParams),
-    placeholderData: keepPreviousData,
-  });
+  // const { data, isLoading, isError, error, isFetching } = useQuery({
+  //   queryKey: ["pegawaiCabang", queryParams],
+  //   queryFn: () => getPegawaiCabangService(queryParams),
+  //   placeholderData: keepPreviousData,
+  // });
 
-  const pegawaiCabangData = data?.data?.dataEmployee ?? [];
+  // const pegawaiCabangData = data?.data?.dataEmployee ?? [];
+
+  const {
+  data,
+  isLoading,
+  isError,
+  error,
+  isFetching,
+} = useQuery({
+  queryKey: ["pegawaiCabang", queryParams],
+  queryFn: () => getPegawaiCabangService(queryParams),
+  placeholderData: keepPreviousData,
+});
+
+const pegawaiCabangData = data?.data?.dataEmployee ?? [];
 
   const filtered = useMemo(() => {
-    return pegawaiCabangData.filter((u) => {
-      const matchSearch = !debouncedSearch ||
-        u.name?.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
-        u.nip?.toLowerCase().includes(debouncedSearch.toLowerCase());
-      const matchPosisi = !filterPosisi || u.positionname === filterPosisi;
-      const matchCabang = !filterCabang || u.branchname === filterCabang;
-      return matchSearch && matchPosisi && matchCabang;
-    });
-  }, [pegawaiCabangData, debouncedSearch, filterPosisi, filterCabang]);
+  return pegawaiCabangData.filter((u) => {
+    const matchPosisi =
+      !filterPosisi || u.positionname === filterPosisi;
+
+    const matchCabang =
+      !filterCabang || u.branchname === filterCabang;
+
+    return matchPosisi && matchCabang;
+  });
+}, [pegawaiCabangData, filterPosisi, filterCabang]);
 
   // Nomor urut dihitung dari index hasil filter, supaya tetap 1,2,3,... walau ada filter/search aktif.
   const filteredWithNumber = useMemo(
@@ -217,6 +237,14 @@ function MonitoringPegawaiPage() {
     },
   ];
 
+  const viewState = isError
+    ? "error"
+    : !isLoading && pegawaiCabangData.length === 0
+    ? "no-data"
+    : !isLoading && filteredWithNumber.length === 0
+    ? "not-found"
+    : "table";
+
   return (
     <div className="flex flex-col h-full">
       {alert ? (
@@ -276,14 +304,14 @@ function MonitoringPegawaiPage() {
                 />
               </div>
 
-              <div className="relative ml-auto shrink-0">
+              {/* <div className="relative ml-auto shrink-0">
                 <Button
-                  variant="secondary"
+                  variant="primary"
                   size="medium"
                   leftIcon={ArrowDownTrayIcon}
                   onClick={() => setExportOpen((v) => !v)}
                 >
-                  Export
+                  Export Data
                 </Button>
                 {exportOpen && (
                   <div className="absolute right-0 mt-2 w-44 rounded-xl border border-(--border) bg-(--bg) shadow-lg z-50 overflow-hidden">
@@ -303,16 +331,42 @@ function MonitoringPegawaiPage() {
                     </button>
                   </div>
                 )}
-              </div>
+              </div> */}
             </div>
           </div>
 
           {/* Table */}
-          {isError ? (
-            <p className="b4 text-(--text-danger) px-2 py-6 text-center">
-              Gagal memuat data pegawai: {error?.message || "Terjadi kesalahan."}
-            </p>
-          ) : (
+          {viewState === "error" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={failedLoadIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-danger)">Gagal memuat data pegawai</p>
+                <p className="b4 text-(--text-low-emphasis)">{error?.message || "Coba muat ulang halaman."}</p>
+              </div>
+            </div>
+          )}
+
+          {viewState === "no-data" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={noDataIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-medium-emphasis)">Belum ada data pegawai</p>
+                <p className="b4 text-(--text-low-emphasis)">Data akan muncul di sini setelah tersedia</p>
+              </div>
+            </div>
+          )}
+
+          {viewState === "not-found" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+              <img src={notFoundIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-medium-emphasis)">Pegawai tidak ditemukan</p>
+                <p className="b4 text-(--text-low-emphasis)">Coba ubah kata kunci pencarian atau filter yang digunakan</p>
+              </div>
+            </div>
+          )}
+
+          {(viewState === "table" || isLoading) && (
             <div className="p-4">
               <Table
                 columns={columns}
@@ -322,7 +376,6 @@ function MonitoringPegawaiPage() {
                 selectable={false}
                 rowActions={rowActions}
                 actionsHeader="Aksi"
-                loading={isLoading}
               />
             </div>
           )}
@@ -330,8 +383,8 @@ function MonitoringPegawaiPage() {
           {/* Footer */}
           <div className="flex flex-col gap-3 px-6 py-3 border-t border-(--border) sm:flex-row sm:items-center sm:justify-between">
             <p className="b4 text-(--text-low-emphasis)">
-              Menampilkan <span className="font-semibold text-(--text-medium-emphasis)">{paginatedData.length}</span> dari{" "}
-              <span className="font-semibold text-(--text-medium-emphasis)">{filtered.length}</span> user
+              {/* Menampilkan <span className="font-semibold text-(--text-medium-emphasis)">{paginatedData.length}</span> dari{" "} */}
+              Menampilkan total <span className="font-semibold text-(--text-medium-emphasis)">{filtered.length}</span> pegawai
             </p>
 
             <div className="flex items-center gap-3">
@@ -344,7 +397,7 @@ function MonitoringPegawaiPage() {
                   currentPage={page}
                   totalPages={totalPages}
                   onPageChange={setPage}
-                  showFirstLast={false}
+                  showFirstLast
                   className="w-auto! justify-end!"
                 />
               )}

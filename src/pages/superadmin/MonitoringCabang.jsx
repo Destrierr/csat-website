@@ -19,6 +19,11 @@ import StatCard from "../../components/card/Statcard";
 import Pagination from "../../components/pagination/Pagination";
 import { getMonitoringCabangService } from "../../services/superadmin/dashboard/dashboardSuperadmin";
 import { useDebounce } from "../../data/hooks/useDebounce";
+import { exportMonitoringCabangPdf } from "../../utils/exportMonitoringCabang";
+import bankLogo from "../../assets/sumselbabel.png";
+import failedLoadIllustration from "../../assets/failed-loaddata.png";
+import notFoundIllustration from "../../assets/not-found.png"
+import noDataIllustration from "../../assets/no-data.png";
 
 // Tone badge berdasarkan nilai avg_score itu sendiri (skala 1-5), dipakai untuk
 // kolom rating pada tabel — row di sini tidak punya field label dari backend.
@@ -51,10 +56,10 @@ const statusOptions = [
 
 // Filter periode — value disamakan dengan format yang diterima backend (contoh: "7 days")
 const periodOptions = [
-  { label: "7 Hari terakhir", value: "7 days" },
-  { label: "30 Hari terakhir", value: "30 days" },
-  { label: "60 Hari terakhir", value: "60 days" },
-  { label: "90 Hari terakhir", value: "90 days" },
+  { label: "7 Hari terakhir", value: "7D" },
+  { label: "30 Hari terakhir", value: "30D" },
+  { label: "60 Hari terakhir", value: "60D" },
+  { label: "90 Hari terakhir", value: "90D" },
 ];
 
 // ── Export CSV ─────────────────────────────────────────────────────────────
@@ -253,6 +258,25 @@ function MonitoringCabangPage() {
 
   const rowActions = [{ key: "detail", label: "Detail", onClick: handleOpenDetail }];
 
+  const handleExportPdf = async () => {
+  await exportMonitoringCabangPdf({
+    branches: filtered,
+    stats: summaryStats,
+    filterStatus,
+    filterPeriod,
+    search: debouncedSearch,
+    logoUrl: bankLogo,
+  });
+};
+
+const viewState = isError
+    ? "error"
+    : !isLoading && branchData.length === 0
+    ? "no-data"
+    : !isLoading && filteredWithNumber.length === 0
+    ? "not-found"
+    : "table";
+
   return (
     <div className="flex flex-col h-full">
       <Topbar breadcrumbs={["Monitoring Cabang"]} />
@@ -315,7 +339,7 @@ function MonitoringCabangPage() {
                   options={periodOptions}
                   value={filterPeriod}
                   onChange={(option) => setFilterPeriod(option ? option.value : null)}
-                  placeholder="Bulan ini"
+                  placeholder="Periode"
                   width="160px"
                   size="medium"
                 />
@@ -325,13 +349,16 @@ function MonitoringCabangPage() {
             {/* Export button */}
             <div className="relative shrink-0">
               <Button
-                variant="primary"
-                size="medium"
-                leftIcon={ArrowDownTrayIcon}
-                onClick={() => setExportOpen((v) => !v)}
+              variant="primary"
+              size="medium"
+              leftIcon={ArrowDownTrayIcon}
+              onClick={() => {
+                  handleExportPdf();
+                  setExportOpen(false);
+                }}
               >
-                Export Data
-              </Button>
+              Export Data
+            </Button>
 
               {exportOpen && (
                 <div className="absolute right-0 mt-2 w-44 rounded-xl border border-(--border) bg-(--bg) shadow-lg z-50 overflow-hidden">
@@ -361,14 +388,40 @@ function MonitoringCabangPage() {
           </div>
 
           {/* State: error */}
-          {isError && (
-            <p className="b4 text-(--text-danger) px-6 py-6 text-center">
-              Gagal memuat data cabang: {error?.message || "Terjadi kesalahan."}
-            </p>
+          {viewState === "error" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+              <img src={failedLoadIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-danger)">Gagal memuat data cabang</p>
+                <p className="b4 text-(--text-low-emphasis)">{error?.message || "Coba muat ulang halaman."}</p>
+              </div>
+            </div>
+          )}
+
+          {/* State: belum ada data cabang sama sekali */}
+          {viewState === "no-data" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+              <img src={noDataIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-medium-emphasis)">Belum ada data cabang</p>
+                <p className="b4 text-(--text-low-emphasis)">Data akan muncul di sini setelah tersedia</p>
+              </div>
+            </div>
+          )}
+
+          {/* State: hasil pencarian/filter kosong */}
+          {viewState === "not-found" && (
+            <div className="flex flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+              <img src={notFoundIllustration} alt="" className="w-32 h-32 object-contain" />
+              <div>
+                <p className="b4 font-medium text-(--text-medium-emphasis)">Cabang tidak ditemukan</p>
+                <p className="b4 text-(--text-low-emphasis)">Coba ubah kata kunci pencarian atau filter yang digunakan</p>
+              </div>
+            </div>
           )}
 
           {/* Table */}
-          {!isError && (
+          {(viewState === "table" || isLoading) && (
             <div className="p-4">
               <Table
                 columns={columns}
@@ -381,12 +434,12 @@ function MonitoringCabangPage() {
               />
             </div>
           )}
-
+          
           {/* Footer */}
           <div className="flex flex-col gap-3 px-6 py-3 border-t border-(--border) sm:flex-row sm:items-center sm:justify-between">
             <p className="b4 text-(--text-low-emphasis)">
-              Menampilkan <span className="font-semibold text-(--text-medium-emphasis)">{paginatedData.length}</span> dari{" "}
-              <span className="font-semibold text-(--text-medium-emphasis)">{filtered.length}</span> user
+              {/* Menampilkan <span className="font-semibold text-(--text-medium-emphasis)">{paginatedData.length}</span> dari{" "} */}
+              Menampilkan total <span className="font-semibold text-(--text-medium-emphasis)">{filtered.length}</span> cabang
             </p>
 
             <div className="flex items-center gap-3">
@@ -399,7 +452,7 @@ function MonitoringCabangPage() {
                   currentPage={page}
                   totalPages={totalPages}
                   onPageChange={setPage}
-                  showFirstLast={false}
+                  showFirstLast
                   className="w-auto! justify-end!"
                 />
               )}

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { persist, createJSONStorage } from "zustand/middleware";
 
 const useAppStore = create(
   persist(
@@ -18,7 +18,8 @@ const useAppStore = create(
       },
     }),
     {
-      name: "app-storage", // key di localStorage
+      name: "app-storage",
+      storage: createJSONStorage(() => sessionStorage), // tambahan ini
       partialize: (state) => ({ user: state.user, role: state.role }),
     }
   )

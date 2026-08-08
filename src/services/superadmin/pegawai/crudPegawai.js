@@ -26,12 +26,12 @@ export async function createPegawaiCabangService({
 
 export async function getPegawaiCabangService({
   limit = 10,
-  offset = 0,
-  name = "",
-  nip = "",
-  positionname = "",
-  branchname = "",
-  status = "",
+  offset =  1,
+  name,
+  nip,
+  positionname,
+  branchname,
+  status,
 } = {}) {
   try {
     const response = await axiosInstance.post("/v1/dashboard/getemployee", {

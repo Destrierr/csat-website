@@ -24,13 +24,13 @@ function ModalTambahPertanyaanPremise({ open, onClose, onSubmit }) {
 
   const { data: kategoriParentData, isLoading: isLoadingKategoriParent } = useQuery({
     queryKey: ["category-premise"],
-    queryFn: () => getKategoriPremiseService({ limit: 100, offset: 0 }),
+    queryFn: () => getKategoriPremiseService({ limit: 100, offset: 1 }),
     enabled: open,
   });
 
   const { data: kategoriData, isLoading: isLoadingKategori } = useQuery({
     queryKey: ["subcategory-premise"],
-    queryFn: () => getSubKategoriPremiseService({ limit: 100, offset: 0 }),
+    queryFn: () => getSubKategoriPremiseService({ limit: 100, offset: 1 }),
     enabled: open,
   });
 

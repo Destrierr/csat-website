@@ -13,7 +13,7 @@ export async function createPosisiService({ name }) {
 
 export async function getPosisiService({
   limit = 10,
-  offset = 0,
+  offset =  1,
   name = "",
   status = "",
 } = {}) {

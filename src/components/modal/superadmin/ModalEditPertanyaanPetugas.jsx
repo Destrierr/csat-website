@@ -1,5 +1,12 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import {
+  PencilSquareIcon,
+  BriefcaseIcon,
+  ClipboardDocumentListIcon,
+  ChatBubbleLeftEllipsisIcon,
+  CheckCircleIcon,
+} from "@heroicons/react/24/outline";
 import Modal from "../Modal";
 import Input from "../../input/Input";
 import Button from "../../button/Button";
@@ -39,14 +46,14 @@ function ModalEditPertanyaanPetugas({ open, onClose, onSubmit, data }) {
   // Fetch posisi dari API — hanya jalan saat modal open
   const { data: posisiData, isLoading: isLoadingPosisi } = useQuery({
     queryKey: ["posisi"],
-    queryFn: () => getPosisiService({ limit: 100, offset: 0 }),
+    queryFn: () => getPosisiService({ limit: 100, offset: 1 }),
     enabled: open,
   });
 
   // Fetch kategori/subcategory penilaian petugas — hanya jalan saat modal open
   const { data: kategoriData, isLoading: isLoadingKategori } = useQuery({
     queryKey: ["kategori-penilaian-petugas"],
-    queryFn: () => getKategoriPenilaianPegawaiService({ limit: 100, offset: 0 }),
+    queryFn: () => getKategoriPenilaianPegawaiService({ limit: 100, offset: 1 }),
     enabled: open,
   });
 
@@ -88,7 +95,7 @@ function ModalEditPertanyaanPetugas({ open, onClose, onSubmit, data }) {
       size="xl"
       footer={
         <>
-          <Button variant="tertiary" size="medium" onClick={handleClose}>
+          <Button variant="secondary" size="medium" onClick={handleClose}>
             Batal
           </Button>
           <Button
@@ -102,59 +109,83 @@ function ModalEditPertanyaanPetugas({ open, onClose, onSubmit, data }) {
         </>
       }
     >
-      <div className="flex flex-col gap-4 max-h-[60vh] overflow-y-auto pr-1">
-        {/* Dropdown Posisi */}
-        <div className="flex flex-col gap-1.5">
-          <label className="b4 font-medium text-(--text-high-emphasis)">Posisi</label>
-          <Dropdown
-            options={posisiOptions}
-            value={form.positionid}
-            onChange={(option) =>
-              setForm((prev) => ({ ...prev, positionid: option ? option.value : null }))
-            }
-            placeholder={isLoadingPosisi ? "Memuat posisi..." : "Pilih posisi"}
-            width="100%"
-            disabled={isLoadingPosisi}
-          />
+      <div className="rounded-2xl border border-(--border) p-6">
+        {/* Icon + judul + sub-judul */}
+        <div className="flex items-start gap-4 pb-5 border-b border-(--border)">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-(--color-primary-50)">
+            <PencilSquareIcon className="h-5 w-5 text-(--primary,#00AEEF)" />
+          </div>
+          <div>
+            <h4 className="font-semibold text-(--text-high-emphasis)">
+              Edit Pertanyaan Penilaian Pegawai
+            </h4>
+            <p className="b4 mt-1 text-(--text-medium-emphasis)">
+              Perbarui detail pertanyaan yang digunakan untuk penilaian pegawai.
+            </p>
+          </div>
         </div>
 
-        {/* Dropdown Kategori Penilaian */}
-        <div className="flex flex-col gap-1.5">
-          <label className="b4 font-medium text-(--text-high-emphasis)">Kategori Penilaian</label>
-          <Dropdown
-            options={kategoriOptions}
-            value={form.subcategoryid}
-            onChange={(option) =>
-              setForm((prev) => ({ ...prev, subcategoryid: option ? option.value : null }))
-            }
-            placeholder={isLoadingKategori ? "Memuat kategori..." : "Pilih kategori penilaian"}
-            width="100%"
-            disabled={isLoadingKategori}
-          />
-        </div>
+        <div className="flex flex-col gap-5 pt-5 max-h-[50vh] overflow-y-auto pr-1">
+          {/* Dropdown Posisi */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-semibold text-(--text-high-emphasis)">Posisi</label>
+            <Dropdown
+              leftIcon={BriefcaseIcon}
+              options={posisiOptions}
+              value={form.positionid}
+              onChange={(option) =>
+                setForm((prev) => ({ ...prev, positionid: option ? option.value : null }))
+              }
+              placeholder={isLoadingPosisi ? "Memuat posisi..." : "Pilih posisi"}
+              width="100%"
+              disabled={isLoadingPosisi}
+            />
+          </div>
 
-        <Input
-          label="Pertanyaan"
-          placeholder="Isi pertanyaan untuk penilaian"
-          value={form.question}
-          onChange={handleChange("question")}
-          helperText=""
-          size="medium"
-          state="default"
-        />
+          {/* Dropdown Kategori Penilaian */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-semibold text-(--text-high-emphasis)">Kategori Penilaian</label>
+            <Dropdown
+              leftIcon={ClipboardDocumentListIcon}
+              options={kategoriOptions}
+              value={form.subcategoryid}
+              onChange={(option) =>
+                setForm((prev) => ({ ...prev, subcategoryid: option ? option.value : null }))
+              }
+              placeholder={isLoadingKategori ? "Memuat kategori..." : "Pilih kategori penilaian"}
+              width="100%"
+              disabled={isLoadingKategori}
+            />
+          </div>
 
-        {/* Dropdown Status */}
-        <div className="flex flex-col gap-1.5">
-          <label className="b4 font-medium text-(--text-high-emphasis)">Status</label>
-          <Dropdown
-            options={statusOptions}
-            value={form.status}
-            onChange={(option) =>
-              setForm((prev) => ({ ...prev, status: option ? option.value : null }))
-            }
-            placeholder="Pilih status"
-            width="100%"
-          />
+          {/* Pertanyaan Penilaian */}
+          <div className="flex flex-col gap-1.5">
+            <Input
+              leftIcon={ChatBubbleLeftEllipsisIcon}
+              label="Pertanyaan"
+              placeholder="Contoh: Apakah petugas melayani dengan ramah?"
+              value={form.question}
+              onChange={handleChange("question")}
+              helperText=""
+              size="medium"
+              state="default"
+            />
+          </div>
+
+          {/* Dropdown Status */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-semibold text-(--text-high-emphasis)">Status</label>
+            <Dropdown
+              leftIcon={CheckCircleIcon}
+              options={statusOptions}
+              value={form.status}
+              onChange={(option) =>
+                setForm((prev) => ({ ...prev, status: option ? option.value : null }))
+              }
+              placeholder="Pilih status"
+              width="100%"
+            />
+          </div>
         </div>
       </div>
     </Modal>

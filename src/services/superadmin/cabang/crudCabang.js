@@ -21,7 +21,7 @@ export async function createCabangService({ code, parentid, name, address, mobil
 
 export async function getCabangService({
   limit = 10,
-  offset = 0,
+  offset =  1,
   name = "",
   address = "",
   jenis = "",

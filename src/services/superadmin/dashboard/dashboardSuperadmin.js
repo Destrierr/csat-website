@@ -17,7 +17,7 @@ export async function getMonitoringCabangService({
   sort = "HIGHEST",
   period = "",
   limit = 10,
-  offset = 0,
+  offset =  1,
 } = {}) {
   try {
     const response = await axiosInstance.post("/v1/dashboard/monitoring/branch", {
@@ -55,7 +55,7 @@ export async function getStatsGlobalService () {
 
 export async function getDetailCommentService({
   limit = 10,
-  offset = 0,
+  offset =  1,
   branchcode = "ALL",
   branchname = "ALL",
   googleusername = "ALL",

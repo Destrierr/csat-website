@@ -62,7 +62,7 @@ function ModalDetailCabang({ open, onClose, data }) {
     isError: isQrError,
   } = useQuery({
     queryKey: ["qrcode", data?.name],
-    queryFn: () => getQrCodeService({ limit: 1, offset: 0, branchname: data?.name || "" }),
+    queryFn: () => getQrCodeService({ limit: 1, offset: 1, branchname: data?.name || "" }),
     enabled: open && !!data?.name,
   });
 

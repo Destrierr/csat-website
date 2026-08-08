@@ -69,7 +69,7 @@ function DashboardSuperadminPage() {
   [cards]
 );
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ["dashboardSummary"],
     queryFn: getSummaryService,
   });
@@ -158,12 +158,6 @@ function DashboardSuperadminPage() {
             </div>
           </div>
         </div>
-
-        {isError && (
-          <p className="mb-6 text-center text-sm text-(--text-danger)">
-            Gagal memuat data dashboard: {error?.message || "Terjadi kesalahan."}
-          </p>
-        )}
 
         {/* Kolom Ranking cabang dan summary rating */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">

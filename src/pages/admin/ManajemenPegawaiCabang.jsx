@@ -1,6 +1,14 @@
 import { useState, useMemo } from "react";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
-import { PlusIcon, MagnifyingGlassIcon, ArrowDownTrayIcon } from "@heroicons/react/24/outline";
+import { 
+  PlusIcon, 
+  MagnifyingGlassIcon, 
+  ArrowDownTrayIcon, 
+  PhoneIcon,
+  BanknotesIcon,
+  ShieldCheckIcon,
+  UsersIcon, 
+  DocumentArrowDownIcon} from "@heroicons/react/24/outline";
 import Topbar from "../../components/topbar/Topbar";
 import Table from "../../components/table/Table";
 import Button from "../../components/button/Button";
@@ -8,12 +16,24 @@ import Badge from "../../components/badge/Badge";
 import Input from "../../components/input/Input";
 import Dropdown from "../../components/dropdown/Dropdown";
 import Alert from "../../components/alert/Alert";
+import Pagination from "../../components/pagination/Pagination";
 import ModalTambahPegawai from "../../components/modal/admin/ModalTambahPegawai";
 import ModalDetailPegawai from "../../components/modal/superadmin/ModalDetailPegawai";
 import ModalEditPegawai from "../../components/modal/admin/ModalEditPegawai";
 import { ModalConfirm } from "../../components/modal/Modal";
-import { createPegawaiCabangService, getPegawaiCabangService, getPegawaiPhotoService } from "../../services/admin/crudPegawai";
+import { createPegawaiCabangService, getPegawaiCabangService, getPegawaiPhotoService, updatePegawaiCabangService, updatePhotoPegawaiCabangService, importPegawaiService } from "../../services/admin/crudPegawai";
 import { useDebounce } from "../../data/hooks/useDebounce";
+import noDataIllustration from "../../assets/no-data.png";
+import failedLoadIllustration from "../../assets/failed-loaddata.png";
+import notFoundIllustration from "../../assets/not-found.png";
+import ModalImportPegawai from "../../components/modal/admin/ModalUploadFile";
+
+// Icon & warna pill kolom "Posisi", dikunci berdasarkan positionname dari backend
+const CATEGORY_META = {
+  "Customer Service": { label: "Customer Service", icon: PhoneIcon, color: "text-blue-600", bg: "bg-blue-50" },
+  Teller: { label: "Teller", icon: BanknotesIcon, color: "text-green-600", bg: "bg-green-50" },
+  Satpam: { label: "Satpam", icon: ShieldCheckIcon, color: "text-orange-600", bg: "bg-orange-50" },
+};
 
 function AvatarPhoto({ photoprofile, name }) {
   const { data: photoUrl } = useQuery({
@@ -61,6 +81,7 @@ function ManajemenPegawaiCabangPage() {
   const [filterPosisi, setFilterPosisi] = useState(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isModalDetailOpen, setIsModalDetailOpen] = useState(false);
   const [detailTarget, setDetailTarget] = useState(null);
   const [isModalEditOpen, setIsModalEditOpen] = useState(false);
@@ -68,6 +89,8 @@ function ManajemenPegawaiCabangPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
+  const [page, setPage] = useState(1);
+  const PAGE_LIMIT = 10;
   const [alert, setAlert] = useState(null);
 
   const showAlert = (type, title, description) => {
@@ -84,7 +107,7 @@ function ManajemenPegawaiCabangPage() {
         showAlert(
           "warning",
           "Gagal menambah pegawai",
-          err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+          err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
         );
       }
     };
@@ -107,15 +130,19 @@ function ManajemenPegawaiCabangPage() {
         showAlert(
           "warning",
           "Gagal memperbarui pegawai",
-          err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi.",
+          err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi.",
         );
       }
+    };
+
+    const handleImportPegawai = async (file) => {
+      await importPegawaiService(file);
     };
 
 
   const queryParams = {
     limit: 100,
-    offset: 0,
+    offset: 1,
     name: debouncedSearch,
     nip: "",
     positionname: filterPosisi || "",
@@ -152,6 +179,34 @@ function ManajemenPegawaiCabangPage() {
     [pegawaiCabangData]
   );
 
+  // Nomor urut dihitung dari index hasil filter, supaya tetap 1,2,3,... walau ada filter/search aktif.
+  const filteredWithNumber = useMemo(
+      () => filtered.map((item, idx) => ({ ...item, no: idx + 1 })),
+      [filtered]
+  );
+
+  const totalPages = Math.max(1, Math.ceil(filteredWithNumber.length / PAGE_LIMIT));
+
+  const paginatedData = useMemo(
+      () => filteredWithNumber.slice((page - 1) * PAGE_LIMIT, page * PAGE_LIMIT),
+      [filteredWithNumber, page]
+  );
+
+  // Search & filter posisi/cabang dikirim ke backend (queryParams) DAN sekaligus
+  // difilter lagi di client (filtered) — jadi cek "belum ada data sama sekali" pakai
+  // hasil mentah dari backend (pegawaiCabangData), bukan hasil filter client (filtered).
+  const hasActiveFilter = Boolean(debouncedSearch || filterPosisi || filterCabang);
+
+  const viewState = isError
+    ? "error"
+    : !isLoading && pegawaiCabangData.length === 0
+    ? hasActiveFilter
+      ? "not-found"
+      : "no-data"
+    : !isLoading && filtered.length === 0
+    ? "not-found"
+    : "table";
+
   const columns = [
     {
       key: "name",
@@ -172,7 +227,23 @@ function ManajemenPegawaiCabangPage() {
       header: "Posisi",
       accessor: "positionname",
       sortable: false,
-      render: (val) => <Badge label={val} tone="default" variant="outline" size="small" />,
+      render: (val) => {
+        const meta = CATEGORY_META[val] ?? {
+          label: val,
+          icon: UsersIcon,
+          color: "text-(--text-medium-emphasis)",
+          bg: "bg-gray-50",
+        };
+        const Icon = meta.icon;
+        return (
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold text-xs ${meta.color} ${meta.bg}`}
+          >
+            <Icon className="h-4 w-4" />
+            {meta.label}
+          </span>
+        );
+      },
     },
     {
       key: "branchname",
@@ -208,55 +279,90 @@ function ManajemenPegawaiCabangPage() {
 
       <Topbar breadcrumbs={["Manajemen Pegawai"]} />
 
-      <div className="flex-1 overflow-y-auto bg-(--bg-page) px-8 py-7">
-        <div className="mb-6 flex items-start justify-between gap-4">
-          <div>
-            <h3 className="font-bold text-(--text-high-emphasis)">Manajemen Pegawai</h3>
-            <p className="b4 mt-0.5 text-(--text-medium-emphasis)">Kelola data pegawai cabang.</p>
-          </div>
+      <div className="mt-6 flex-1 overflow-y-auto bg-(--bg-page) px-8 pb-8">
 
-          <div className="relative">
-            <Button
-              variant="primary"
-              size="medium"
-              leftIcon={PlusIcon}
-              onClick={() => setIsModalOpen(true)}
-            >
-              Tambah Pegawai
-            </Button>
-          </div>
-        </div>
-
+        {/* Card besar: heading + toolbar + table + footer, semua dalam satu wrapper */}
         <div className="rounded-2xl border border-(--border) bg-(--bg)">
-          <div className="flex flex-wrap items-center gap-3 px-6 py-4 border-b border-(--border)">
-            <div className="w-full max-w-xs">
-              <Input
-                label=""
-                helperText=""
+          <h4 className="mb-4 px-6 py-3 text-lg font-bold text-(--text-high-emphasis)">Manajemen Pegawai</h4>
+
+          {/* Toolbar: search + filter + tombol Tambah Data, satu baris sejajar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4 px-6 py-4 border-b border-(--border)">
+            <div className="flex flex-wrap items-center gap-2 flex-1">
+              {/* Search */}
+              <div className="w-full max-w-xs shrink-0 h-11 flex items-center [&_label]:hidden [&_.helper-text]:hidden">
+                <Input
+                  size="medium"
+                  helperText=""
+                  leftIcon={MagnifyingGlassIcon}
+                  placeholder="Cari pegawai..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              <div className="shrink-0">
+                <Dropdown
+                  options={posisiOptions}
+                  value={filterPosisi}
+                  onChange={(option) => setFilterPosisi(option ? option.value : null)}
+                  placeholder="Semua posisi"
+                  width="180px"
+                />
+              </div>
+              <div className="ml-auto flex items-center gap-2 shrink-0">
+              <Button
+                variant="secondary"
                 size="medium"
-                leftIcon={MagnifyingGlassIcon}
-                placeholder="Cari nama atau NIP pegawai..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
+                leftIcon={DocumentArrowDownIcon}
+                onClick={() => setIsImportModalOpen(true)}
+              >
+                Import Data
+              </Button>
+
+              <Button
+                variant="primary"
+                size="medium"
+                leftIcon={PlusIcon}
+                onClick={() => setIsModalOpen(true)}
+              >
+                Tambah Pegawai
+              </Button>
             </div>
-            <div className="flex items-center gap-2 ml-auto">
-              <Dropdown
-                options={posisiOptions}
-                value={filterPosisi}
-                onChange={(option) => setFilterPosisi(option ? option.value : null)}
-                placeholder="Semua Posisi"
-                width="180px"
-              />
             </div>
           </div>
 
+          {/* Table */}
           <div className="p-4">
-            {isError ? (
-              <p className="b4 text-red-500 px-2 py-6 text-center">
-                Gagal memuat data pegawai: {error?.message || "Terjadi kesalahan."}
-              </p>
-            ) : (
+            {viewState === "error" && (
+              <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+                <img src={failedLoadIllustration} alt="" className="w-32 h-32 object-contain" />
+                <div>
+                  <p className="b4 font-medium text-(--text-danger)">Gagal memuat data pegawai</p>
+                  <p className="b4 text-(--text-low-emphasis)">{error?.message || "Coba muat ulang halaman."}</p>
+                </div>
+              </div>
+            )}
+
+            {viewState === "no-data" && (
+              <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+                <img src={noDataIllustration} alt="" className="w-32 h-32 object-contain" />
+                <div>
+                  <p className="b4 font-medium text-(--text-medium-emphasis)">Belum ada data pegawai</p>
+                  <p className="b4 text-(--text-low-emphasis)">Mulai dengan menambahkan pegawai baru</p>
+                </div>
+              </div>
+            )}
+
+            {viewState === "not-found" && (
+              <div className="flex flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+                <img src={notFoundIllustration} alt="" className="w-32 h-32 object-contain" />
+                <div>
+                  <p className="b4 font-medium text-(--text-medium-emphasis)">Pegawai tidak ditemukan</p>
+                  <p className="b4 text-(--text-low-emphasis)">Coba ubah kata kunci pencarian atau filter yang digunakan</p>
+                </div>
+              </div>
+            )}
+
+            {(viewState === "table" || isLoading) && (
               <Table
                 columns={columns}
                 data={filtered}
@@ -270,22 +376,42 @@ function ManajemenPegawaiCabangPage() {
             )}
           </div>
 
-          <div className="px-6 py-3 border-t border-(--border) flex items-center justify-between">
+         {/* Footer */}
+          <div className="flex flex-col gap-3 px-6 py-3 border-t border-(--border) sm:flex-row sm:items-center sm:justify-between">
             <p className="b4 text-(--text-low-emphasis)">
-              Menampilkan <span className="font-semibold text-(--text-medium-emphasis)">{filtered.length}</span> dari{" "}
-              <span className="font-semibold text-(--text-medium-emphasis)">{pegawaiCabangData.length}</span> pegawai
+              {/* Menampilkan <span className="font-semibold text-(--text-medium-emphasis)">{paginatedData.length}</span> dari{" "} */}
+              Menampilkan<span className="font-semibold text-(--text-medium-emphasis)">{filtered.length}</span> cabang
             </p>
-            {isFetching && !isLoading && (
-              <span className="b4 text-(--text-active)">Memperbarui...</span>
-            )}
+
+            <div className="flex items-center gap-3">
+              {isFetching && !isLoading && (
+                <span className="b4 text-(--text-active)">Memperbarui...</span>
+              )}
+
+              {totalPages > 1 && (
+                <Pagination
+                  currentPage={page}
+                  totalPages={totalPages}
+                  onPageChange={setPage}
+                  showFirstLast
+                  className="w-auto! justify-end!"
+                />
+              )}
+            </div>
           </div>
         </div>
       </div>
-    {/* Modal Detail */}
+
+      {/* Modal Detail */}
       <ModalDetailPegawai
         open={isModalDetailOpen}
         onClose={() => { setIsModalDetailOpen(false); setDetailTarget(null); }}
         data={detailTarget}
+      />
+      <ModalImportPegawai
+        open={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        onSubmit={handleImportPegawai}
       />
       {/* Modal Tambah */}
       <ModalTambahPegawai
@@ -302,6 +428,6 @@ function ManajemenPegawaiCabangPage() {
       />
     </div>
   );
-} 
+}
 
 export default ManajemenPegawaiCabangPage;

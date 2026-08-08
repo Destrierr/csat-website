@@ -15,6 +15,9 @@ import Table from "../../components/table/Table";
 import Badge from "../../components/badge/Badge";
 import Pagination from "../../components/pagination/Pagination";
 import { getMonitoringDetailService } from "../../services/superadmin/dashboard/dashboardSuperadmin";
+import noDataIllustration from "../../assets/no-data.png";
+import failedLoadIllustration from "../../assets/failed-loaddata.png";
+import notFoundIllustration from "../../assets/not-found.png";
 
 // Tone badge berdasarkan label yang dikirim backend (Sangat Baik/Baik/Cukup/Kurang)
 const ratingTone = (label) => {
@@ -263,6 +266,24 @@ function MonitoringCabangDetailPage() {
     [feedbacksWithNumber, feedbackPage]
   );
 
+  const employeeViewState = isError
+  ? "error"
+  : !isLoading && employees.length === 0
+    ? "no-data"
+    : "table";
+
+  const facilityViewState = isError
+    ? "error"
+    : !isLoading && facilities.length === 0
+      ? "no-data"
+      : "table";
+
+  const feedbackViewState = isError
+    ? "error"
+    : !isLoading && feedbacks.length === 0
+      ? "no-data"
+      : "table";
+
   return (
     <div className="flex flex-col h-full">
       <Topbar breadcrumbs={["Monitoring Cabang"]} />
@@ -270,7 +291,7 @@ function MonitoringCabangDetailPage() {
       <div className="mt-6 flex-1 overflow-y-auto bg-(--bg-page) px-8 pb-8">
         {isError && (
           <p className="b4 text-(--text-danger) px-6 py-6 text-center">
-            Gagal memuat detail cabang: {error?.message || "Terjadi kesalahan."}
+            Gagal memuat detail cabang: {error?.message || "Coba muat ulang halaman."}
           </p>
         )}
 
@@ -345,13 +366,55 @@ function MonitoringCabangDetailPage() {
                 Ringkasan Penilaian Pegawai
               </h4>
               <div className="p-4 pt-0">
-                <Table
-                  columns={employeeColumns}
-                  data={employeesWithNumber}
-                  loading={isLoading}
-                  rowKey="employee_id"
-                  selectable={false}
-                />
+                {employeeViewState === "error" && (
+                  <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+                    <img
+                      src={failedLoadIllustration}
+                      alt=""
+                      className="h-32 w-32 object-contain"
+                    />
+
+                    <div>
+                      <p className="b4 font-medium text-(--text-danger)">
+                        Gagal memuat data pegawai
+                      </p>
+
+                      <p className="b4 text-(--text-low-emphasis)">
+                        {error?.message || "Coba muat ulang halaman."}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {employeeViewState === "no-data" && (
+                  <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+                    <img
+                      src={noDataIllustration}
+                      alt=""
+                      className="h-32 w-32 object-contain"
+                    />
+
+                    <div>
+                      <p className="b4 font-medium text-(--text-medium-emphasis)">
+                        Belum ada data penilaian pegawai
+                      </p>
+
+                      <p className="b4 text-(--text-low-emphasis)">
+                        Data penilaian pegawai belum tersedia
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {employeeViewState === "table" && (
+                  <Table
+                    columns={employeeColumns}
+                    data={employeesWithNumber}
+                    loading={isLoading}
+                    rowKey="employee_id"
+                    selectable={false}
+                  />
+                )}
               </div>
             </div>
 
@@ -361,13 +424,55 @@ function MonitoringCabangDetailPage() {
                 Ringkasan Penilaian Fasilitas
               </h4>
               <div className="p-4 pt-0">
-                <Table
-                  columns={facilityColumns}
-                  data={facilitiesWithNumber}
-                  loading={isLoading}
-                  rowKey="facility_id"
-                  selectable={false}
-                />
+                {facilityViewState === "error" && (
+                  <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+                    <img
+                      src={failedLoadIllustration}
+                      alt=""
+                      className="h-32 w-32 object-contain"
+                    />
+
+                    <div>
+                      <p className="b4 font-medium text-(--text-danger)">
+                        Gagal memuat data fasilitas
+                      </p>
+
+                      <p className="b4 text-(--text-low-emphasis)">
+                        {error?.message || "Coba muat ulang halaman."}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {facilityViewState === "no-data" && (
+                  <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+                    <img
+                      src={noDataIllustration}
+                      alt=""
+                      className="h-32 w-32 object-contain"
+                    />
+
+                    <div>
+                      <p className="b4 font-medium text-(--text-medium-emphasis)">
+                        Belum ada data penilaian fasilitas
+                      </p>
+
+                      <p className="b4 text-(--text-low-emphasis)">
+                        Data penilaian fasilitas belum tersedia
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {facilityViewState === "table" && (
+                  <Table
+                    columns={facilityColumns}
+                    data={facilitiesWithNumber}
+                    loading={isLoading}
+                    rowKey="facility_id"
+                    selectable={false}
+                  />
+                )}
               </div>
             </div>
 
@@ -377,13 +482,55 @@ function MonitoringCabangDetailPage() {
                 Ringkasan Kritik &amp; Saran
               </h4>
               <div className="p-4 pt-0">
-                <Table
-                  columns={feedbackColumns}
-                  data={paginatedFeedbacks}
-                  loading={isLoading}
-                  rowKey="feedback_id"
-                  selectable={false}
-                />
+                {feedbackViewState === "error" && (
+                  <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+                    <img
+                      src={failedLoadIllustration}
+                      alt=""
+                      className="h-32 w-32 object-contain"
+                    />
+
+                    <div>
+                      <p className="b4 font-medium text-(--text-danger)">
+                        Gagal memuat kritik & saran
+                      </p>
+
+                      <p className="b4 text-(--text-low-emphasis)">
+                        {error?.message || "Coba muat ulang halaman."}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {feedbackViewState === "no-data" && (
+                  <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 px-2 py-10 text-center">
+                    <img
+                      src={noDataIllustration}
+                      alt=""
+                      className="h-32 w-32 object-contain"
+                    />
+
+                    <div>
+                      <p className="b4 font-medium text-(--text-medium-emphasis)">
+                        Belum ada kritik & saran
+                      </p>
+
+                      <p className="b4 text-(--text-low-emphasis)">
+                        Kritik & saran dari nasabah belum tersedia
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {feedbackViewState === "table" && (
+                  <Table
+                    columns={feedbackColumns}
+                    data={paginatedFeedbacks}
+                    loading={isLoading}
+                    rowKey="feedback_id"
+                    selectable={false}
+                  />
+                )}
               </div>
 
               <div className="flex flex-col gap-3 px-6 py-3 border-t border-(--border) sm:flex-row sm:items-center sm:justify-between">
@@ -398,7 +545,7 @@ function MonitoringCabangDetailPage() {
                     currentPage={feedbackPage}
                     totalPages={feedbackTotalPages}
                     onPageChange={setFeedbackPage}
-                    showFirstLast={false}
+                    showFirstLast
                     className="w-auto! justify-end!"
                   />
                 )}

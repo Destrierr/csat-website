@@ -26,14 +26,14 @@ function ModalTambahPertanyaanPetugas({ open, onClose, onSubmit }) {
   // Fetch posisi dari API — hanya jalan saat modal open
   const { data: posisiData, isLoading: isLoadingPosisi } = useQuery({
     queryKey: ["posisi"],
-    queryFn: () => getPosisiService({ limit: 100, offset: 0 }),
+    queryFn: () => getPosisiService({ limit: 100, offset: 1 }),
     enabled: open,
   });
 
   // Fetch kategori/subcategory penilaian petugas — hanya jalan saat modal open
   const { data: kategoriData, isLoading: isLoadingKategori } = useQuery({
     queryKey: ["kategori-penilaian-petugas"],
-    queryFn: () => getKategoriPenilaianPegawaiService({ limit: 100, offset: 0 }),
+    queryFn: () => getKategoriPenilaianPegawaiService({ limit: 100, offset: 1 }),
     enabled: open,
   });
 

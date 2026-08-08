@@ -67,14 +67,14 @@ function ModalEditUserCabang({ open, onClose, onSubmit, data }) {
   // Fetch role dari API
   const { data: roleData, isLoading: isLoadingRole } = useQuery({
     queryKey: ["roles"],
-    queryFn: () => getRoleService({ limit: 100, offset: 0, status: "" }),
+    queryFn: () => getRoleService({ limit: 100, offset: 1, status: "" }),
     enabled: open,
   });
 
   // Fetch cabang dari API
   const { data: cabangData, isLoading: isLoadingCabang } = useQuery({
     queryKey: ["branches"],
-    queryFn: () => getCabangService({ limit: 100, offset: 0 }),
+    queryFn: () => getCabangService({ limit: 100, offset: 1 }),
     enabled: open,
   });
 
@@ -386,6 +386,7 @@ function ModalEditUserCabang({ open, onClose, onSubmit, data }) {
                 onChange={handleSelectChange("branchid")}
                 placeholder={isLoadingCabang ? "Memuat kantor tugas..." : "Pilih Kantor tugas"}
                 width="100%"
+                searchable
                 disabled={isLoadingCabang}
               />
             </div>

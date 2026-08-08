@@ -90,18 +90,18 @@ function PenutupPage() {
         <Stepper steps={steps} currentStep={4} />
 
         <div className="bg-white rounded-3xl shadow-sm p-8">
-          <div className="bg-sky-50 border border-sky-400 rounded-2xl p-4 flex items-center gap-8 overflow-hidden relative">
+          {/* <div className="bg-sky-50 border border-sky-400 rounded-2xl p-4 flex items-center gap-8 overflow-hidden relative"> */}
             {/* Ilustrasi + latar bulat dekoratif */}
-            <div className="relative shrink-0 w-40 h-40 flex items-center justify-center">
+            {/* <div className="relative shrink-0 w-40 h-40 flex items-center justify-center">
               <img
                 src={petugasIllustration}
                 alt="Petugas"
                 className="relative w-full h-full object-contain"
               />
-            </div>
+            </div> */}
 
             {/* Teks */}
-            <div className="flex flex-col gap-3">
+            {/* <div className="flex flex-col gap-3">
               <span className="inline-flex items-center gap-2 self-start text-green-600 text-xs font-semibold bg-green-50 border border-green-500 rounded-full px-3 py-1">
                 <CheckCircleIcon className="w-4 h-4" />
                 Penilaian Tersimpan
@@ -117,15 +117,15 @@ function PenutupPage() {
               <p className="text-sm text-gray-400">
                 Masukan Anda sangat berarti bagi kami untuk meningkatkan kualitas pelayanan
               </p>
-            </div>
-          </div>
+            </div> */}
+          {/* </div> */}
 
           {unratedCategories.length > 0 && (
             <>
               <div className="text-center mt-4">
-                <hr className="w-100 max-w-full mx-auto border border-t border-neutral-200 mb-4" />
+                {/* <hr className="w-100 max-w-full mx-auto border border-t border-neutral-200 mb-4" /> */}
 
-                <h3 className="font-bold text-xl">Ingin menilai layanan lainnya?</h3>
+                <h3 className="font-bold text-xl">Apakah anda ingin menilai layanan lainnya?</h3>
                 <div className="inline-flex items-center gap-2 mb-4 mt-4 text-sky-500 text-xs bg-sky-50 border border-sky-200 rounded-full px-3 py-1">
                   <InformationCircleIcon className="w-4 h-4" />
                   Anda dapat memilih lebih dari satu layanan

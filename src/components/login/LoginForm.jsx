@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Input from "../input/Input";
 import Button from "../button/Button";
 import logoBank from "../../assets/bank sumsel babel.svg";
+import logoSapa from "../../assets/BSBSapa.svg";
 import Alert from "../../components/alert/Alert";
 import useAppStore from "../../data/store/useAppStore";
 import { loginService } from "../../services/auth/auth";
@@ -15,7 +16,15 @@ function LoginForm() {
   const [alert, setAlert] = useState(null); 
   const navigate = useNavigate();
   const setUser = useAppStore((state) => state.setUser);
- 
+  
+  useEffect(() => {
+    const rememberedUsername = localStorage.getItem("remembered_username");
+    if (rememberedUsername) {
+      setUsername(rememberedUsername);
+      setRememberMe(true);
+    }
+  }, []);
+
   const showAlert = (type, title, description) => {
     setAlert({ type, title, description, key: Date.now() });
   };
@@ -39,10 +48,10 @@ function LoginForm() {
         throw new Error("Token tidak ditemukan pada response");
       }
  
-      localStorage.setItem("token", token);
-      if (refreshToken) {
-        localStorage.setItem("refresh_token", refreshToken);
-      }
+      sessionStorage.setItem("token", token);
+        if (refreshToken) {
+          sessionStorage.setItem("refresh_token", refreshToken);
+        }
 
       setUser({
         role,
@@ -69,7 +78,7 @@ function LoginForm() {
       showAlert(
         "warning",
         "Login gagal",
-        err?.respMessage || err?.message || "Terjadi kesalahan, silakan coba lagi",
+        err?.respMessage || err?.message || "Coba muat ulang halaman, silakan coba lagi",
       );
     } finally {
       setLoading(false);
@@ -92,18 +101,23 @@ function LoginForm() {
  
       <div className="w-full max-w-sm">
         {/* Logo */}
-        <div className="mb-4">
+        <div className="flex flex-item justify-between mb-4">
+        <div className="gap-4">
           <img src={logoBank} alt="Bank Sumsel Babel" className="h-14" />
+        </div>
+        <div className="gap-4">
+          <img src={logoSapa} alt="Sapa" className="h-12" />
+        </div>
         </div>
  
         {/* Title */}
-        <div className="mb-4">
-          <h2 className="text-sm text-gray-400">Selamat Datang</h2>
+        <div className="mb-6">
+          <h3 className="text-sm text-gray-400">Selamat Datang</h3>
         </div>
  
         {/* Heading */}
         <div className="mb-8">
-          <p className="text-sm text-gray-400">
+          <p className="b2 text-gray-400">
             Masuk ke halaman Backoffice BSB SAPA untuk melanjutkan
           </p>
         </div>

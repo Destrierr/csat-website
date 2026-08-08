@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { PencilSquareIcon, IdentificationIcon, CheckCircleIcon, BriefcaseIcon } from "@heroicons/react/24/outline";
 import Modal from "../Modal";
 import Input from "../../input/Input";
 import Button from "../../button/Button";
@@ -6,7 +7,7 @@ import Dropdown from "../../dropdown/Dropdown";
 
 const statusOptions = [
   { label: "Aktif",    value: "ACTIVE"   },
-  { label: "Nonaktif", value: "INACTIVE" }, 
+  { label: "Nonaktif", value: "INACTIVE" },
 ];
 
 const initialForm = {
@@ -52,12 +53,13 @@ function ModalEditRole({ open, onClose, onSubmit, data }) {
       size="xl"
       footer={
         <>
-          <Button variant="tertiary" size="medium" onClick={handleClose}>
-            Batal
+          <Button variant="secondary" size="medium" className="flex-1" onClick={handleClose}>
+            Batalkan
           </Button>
           <Button
             variant="primary"
             size="medium"
+            className="flex-1"
             onClick={handleSubmit}
             disabled={!isValid}
           >
@@ -66,28 +68,34 @@ function ModalEditRole({ open, onClose, onSubmit, data }) {
         </>
       }
     >
+      <div className="mb-4 flex items-center gap-3 border-b border-(--border) pb-4">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-500">
+          <PencilSquareIcon className="h-5 w-5" />
+        </span>
+        <h4 className="text-lg font-bold text-(--text-high-emphasis)">Edit Role</h4>
+      </div>
+
       <div className="flex flex-col gap-4">
         <Input
           label="Role"
           placeholder="Contoh: Admin"
+          leftIcon={BriefcaseIcon}
           value={form.rolename}
           onChange={handleChange("rolename")}
           helperText=""
           size="medium"
           state="default"
         />
-        <div className="flex flex-col gap-1.5">
-          <label className="b4 font-medium text-(--text-high-emphasis)">
-            Status Role
-          </label>
-          <Dropdown
-            options={statusOptions}
-            value={form.status}
-            onChange={(option) => setForm((prev) => ({ ...prev, status: option ? option.value : null }))}
-            placeholder="Pilih status role"
-            width="100%"
-          />
-        </div>
+        <Dropdown
+          label="Status Role"
+          leftIcon={CheckCircleIcon}
+          options={statusOptions}
+          value={form.status}
+          onChange={(option) => setForm((prev) => ({ ...prev, status: option ? option.value : null }))}
+          placeholder="Pilih status role"
+          size="medium"
+          width="100%"
+        />
       </div>
     </Modal>
   );

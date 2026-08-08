@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Modal from "../Modal";
 import Input from "../../input/Input";
@@ -34,20 +34,9 @@ const initialForm = {
   mobilenumber: "",
   positionid: "",
   status: null,
-  photoProfile: null, // File baru (kalau user ganti foto), null = tidak diganti
+  photoProfile: null, 
 };
 
-/**
- * ModalEditPegawai - form edit data pegawai.
- *
- * Props:
- * - open, onClose: kontrol buka/tutup modal.
- * - data: object pegawai yang mau diedit (id, nip, name, email,
- *   mobilenumber, positionid, status, photoprofile). Wajib diisi supaya
- *   form bisa ter-prefill.
- * - onSubmit: dipanggil setelah update SUKSES, biar parent bisa refetch
- *   list pegawai.
- */
 function ModalEditPegawai({ open, onClose, onSubmit, data }) {
   const [form, setForm] = useState(initialForm);
   const [localPreviewUrl, setLocalPreviewUrl] = useState(null); // preview dari file baru yang dipilih user
@@ -60,16 +49,23 @@ function ModalEditPegawai({ open, onClose, onSubmit, data }) {
 
   const { data: posisiData, isLoading: isLoadingPosisi } = useQuery({
     queryKey: ["posisi"],
-    queryFn: () => getPosisiService({ limit: 100, offset: 0 }),
+    queryFn: () => getPosisiService({ limit: 100, offset: 1 }),
     enabled: open,
   });
 
-  const posisiOptions = (posisiData?.data?.dataPosisi ?? [])
-    .filter((c) => c.status === "ACTIVE")
-    .map((c) => ({
-      label: c.name,
-      value: c.id,
-    }));
+  const statusOptions = [
+  { label: "Aktif", value: "ACTIVE" },
+  { label: "Nonaktif", value: "INACTIVE" },
+  { label: "Mutasi", value: "MUTATION" },
+];
+
+  const posisiOptions = useMemo(
+  () =>
+    (posisiData?.data?.dataPosisi ?? [])
+      .filter((c) => c.status === "ACTIVE")
+      .map((c) => ({ label: c.name, value: c.id })),
+  [posisiData]
+);
 
     console.log("form.positionid:", form.positionid, typeof form.positionid);
     console.log("posisiOptions:", posisiOptions);
@@ -84,21 +80,33 @@ function ModalEditPegawai({ open, onClose, onSubmit, data }) {
 
   // Prefill form dari data pegawai yang mau diedit setiap modal dibuka.
   useEffect(() => {
-    if (open && data) {
-      setForm({
-        id: data.id ?? null,
-        nip: data.nip ?? "",
-        name: data.name ?? "",
-        email: data.email ?? "",
-        mobilenumber: data.mobilenumber ?? "",
-        positionid: "",
-        status: data.status ?? null,
-        photoProfile: null,
-      });
-      setPhotoRemoved(false);
-      setErrorMessage("");
-    }
-  }, [open, data]);
+  if (open && data) {
+    setForm({
+      id: data.id ?? null,
+      nip: data.nip ?? "",
+      name: data.name ?? "",
+      email: data.email ?? "",
+      mobilenumber: data.mobilenumber ?? "",
+      positionid: "", // belum bisa di-set di sini, posisiOptions belum tentu ready
+      status: data.status ?? null,
+      photoProfile: null,
+    });
+    setPhotoRemoved(false);
+    setErrorMessage("");
+  }
+}, [open, data]);
+
+useEffect(() => {
+  if (!open || !data?.positionname || posisiOptions.length === 0) return;
+
+  setForm((prev) => {
+    // sudah ada positionid ter-set (baik dari prefill maupun dipilih user) → jangan timpa
+    if (prev.positionid) return prev;
+
+    const matched = posisiOptions.find((opt) => opt.label === data.positionname);
+    return matched ? { ...prev, positionid: matched.value } : prev;
+  });
+}, [open, data, posisiOptions]);
 
   // Bersihkan object URL foto lokal (dari file yang dipilih user) saat ganti/unmount.
   useEffect(() => {
@@ -111,6 +119,10 @@ function ModalEditPegawai({ open, onClose, onSubmit, data }) {
 
   const handleChange = (field) => (e) => {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
+  };
+
+  const handleSelectChange = (field) => (option) => {
+    setForm((prev) => ({ ...prev, [field]: option ? option.value : null }));
   };
 
   const handlePhotoFile = (file) => {
@@ -358,22 +370,29 @@ function ModalEditPegawai({ open, onClose, onSubmit, data }) {
               state="default"
             />
 
-            <div className="inline-grid w-full gap-1">
-              <label className="b4 font-semibold! text-(--text-high-emphasis)">Posisi Pegawai</label>
+          <div className="inline-grid w-full gap-1">
+            <label className="b4 font-semibold! text-(--text-high-emphasis)">Posisi Pegawai</label>
               <Dropdown
                 leftIcon={BriefcaseIcon}
                 options={posisiOptions}
                 value={form.positionid}
-                onChange={(option) =>
-                  setForm((prev) => ({ ...prev, positionid: option ? option.value : null }))
-                }
-                placeholder={
-                  isLoadingPosisi
-                    ? "Memuat posisi..."
-                    : data?.positionname || "Pilih posisi"
-                }
+                onChange={handleSelectChange("positionid")}
+                placeholder={isLoadingPosisi ? "Memuat posisi..." : "Pilih posisi"}
                 width="100%"
                 disabled={isLoadingPosisi}
+              />
+            </div>
+
+            {/* Dropdown Status*/}
+            <div className="flex flex-col gap-1.5">
+              <label className="b4 font-medium text-(--text-high-emphasis)">Status Pegawai</label>
+              <Dropdown
+                leftIcon={BriefcaseIcon}
+                options={statusOptions}
+                value={form.status}
+                onChange={handleSelectChange("status")}
+                placeholder="Pilih status"
+                width="100%"
               />
             </div>
           </div>

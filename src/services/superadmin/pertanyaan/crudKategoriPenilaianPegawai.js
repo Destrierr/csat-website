@@ -13,7 +13,7 @@ export async function createKategoriPenilaianPegawaiService({ name }) {
 
 export async function getKategoriPenilaianPegawaiService({
   limit = 10,
-  offset = 0,
+  offset =  1,
   name = "",
   status = "",
 } = {}) {

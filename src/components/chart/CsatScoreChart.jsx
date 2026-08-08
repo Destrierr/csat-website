@@ -4,12 +4,14 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer,
 } from "recharts";
-import { ChartBarIcon } from "@heroicons/react/24/outline";
+import { ChartBarIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import {
   getStatsDailyService,
   getStatsMonthlyService,
   getStatsYearlyService,
 } from "../../services/superadmin/dashboard/dashboardSuperadmin";
+import noDataIllustration from "../../assets/no-data.png";
+import failedLoadIllustration from "../../assets/failed-loaddata.png";
 
 const MONTH_NAMES = [
   "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -83,6 +85,22 @@ function mapYearlyResponse(rows, today) {
       total: Number(row.total_penilaian ?? 0),
       isCurrent: Number(row.year) === today.getFullYear(),
     }));
+}
+
+// ---------- Reusable select dengan chevron custom ----------
+
+function Select({ className = "", children, ...props }) {
+  return (
+    <div className="relative inline-block">
+      <select
+        {...props}
+        className={`appearance-none rounded-lg border border-gray-200 bg-white pl-2.5 pr-7 py-1.5 text-xs font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-300 ${className}`}
+      >
+        {children}
+      </select>
+      <ChevronDownIcon className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
+    </div>
+  );
 }
 
 // ---------- Custom chart bits ----------
@@ -185,37 +203,25 @@ function DateRangeFilter({ startDate, endDate, onChange }) {
 function MonthRangeFilter({ year, startMonth, endMonth, onYearChange, onMonthChange, yearOptions }) {
   return (
     <div className="flex items-center gap-2">
-      <select
-        value={year}
-        onChange={(e) => onYearChange(Number(e.target.value))}
-        className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-300"
-      >
+      <Select value={year} onChange={(e) => onYearChange(Number(e.target.value))}>
         {yearOptions.map((y) => (
           <option key={y} value={y}>{y}</option>
         ))}
-      </select>
+      </Select>
 
-      <select
-        value={startMonth}
-        onChange={(e) => onMonthChange(Number(e.target.value), endMonth)}
-        className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-300"
-      >
+      <Select value={startMonth} onChange={(e) => onMonthChange(Number(e.target.value), endMonth)}>
         {MONTH_NAMES.map((m, i) => (
           <option key={m} value={i} disabled={i > endMonth}>{m}</option>
         ))}
-      </select>
+      </Select>
 
       <span className="text-xs text-gray-400">s.d.</span>
 
-      <select
-        value={endMonth}
-        onChange={(e) => onMonthChange(startMonth, Number(e.target.value))}
-        className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-300"
-      >
+      <Select value={endMonth} onChange={(e) => onMonthChange(startMonth, Number(e.target.value))}>
         {MONTH_NAMES.map((m, i) => (
           <option key={m} value={i} disabled={i < startMonth}>{m}</option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }
@@ -223,25 +229,17 @@ function MonthRangeFilter({ year, startMonth, endMonth, onYearChange, onMonthCha
 function YearRangeFilter({ startYear, endYear, onChange, yearOptions }) {
   return (
     <div className="flex items-center gap-2">
-      <select
-        value={startYear}
-        onChange={(e) => onChange(Number(e.target.value), endYear)}
-        className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-300"
-      >
+      <Select value={startYear} onChange={(e) => onChange(Number(e.target.value), endYear)}>
         {yearOptions.filter((y) => y <= endYear).map((y) => (
           <option key={y} value={y}>{y}</option>
         ))}
-      </select>
+      </Select>
       <span className="text-xs text-gray-400">s.d.</span>
-      <select
-        value={endYear}
-        onChange={(e) => onChange(startYear, Number(e.target.value))}
-        className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-300"
-      >
+      <Select value={endYear} onChange={(e) => onChange(startYear, Number(e.target.value))}>
         {yearOptions.filter((y) => y >= startYear).map((y) => (
           <option key={y} value={y}>{y}</option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }
@@ -400,48 +398,73 @@ function CsatScoreChart({ branchid } = {}) {
 
       {/* Chart */}
       <div style={{ height: 360 }}>
-        {isLoading ? (
-          <div className="h-full flex items-center justify-center">
-            <p className="text-sm text-gray-400">Memuat data...</p>
-          </div>
-        ) : isError ? (
-          <div className="h-full flex flex-col items-center justify-center text-center gap-1">
-            <p className="text-sm font-medium text-(--text-danger)">Gagal memuat data statistik</p>
-            <p className="text-xs text-gray-400">Coba muat ulang halaman</p>
-          </div>
-        ) : data.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center gap-1">
-            <p className="text-sm font-medium text-gray-500">Tidak ada data pada rentang ini</p>
-            <p className="text-xs text-gray-400">Coba pilih rentang waktu lain</p>
-          </div>
-        ) : (
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={data}
-              margin={{ top: 8, right: 24, left: 0, bottom: 24 }}
-              barCategoryGap="30%"
-            >
-              <CartesianGrid strokeDasharray="4 4" stroke="#A1A1A1" vertical={false} />
-              <XAxis
-                dataKey="time"
-                axisLine={false}
-                tickLine={false}
-                tick={<CustomXAxisTick data={data} />}
-                height={45}
-                interval={data.length > 14 ? Math.floor(data.length / 12) : 0}
-              />
-              <YAxis
-                domain={[0, 5]}
-                ticks={[0, 1, 2, 3, 4, 5]}
-                tick={{ fontSize: 11, fill: "#9CA3AF" }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <Tooltip content={<CustomTooltip />} cursor={{ fill: "transparent" }} />
-              <Bar dataKey="avg" radius={[20, 20, 20, 20]} maxBarSize={48} fill="#00A6F4" />
-            </BarChart>
-          </ResponsiveContainer>
-        )}
+        {(() => {
+          const viewState = isLoading
+            ? "loading"
+            : isError
+            ? "error"
+            : data.length === 0
+            ? "empty"
+            : "chart";
+
+          if (viewState === "loading") {
+            return (
+              <div className="h-full flex items-center justify-center">
+                <p className="text-sm text-gray-400">Memuat data...</p>
+              </div>
+            );
+          }
+          if (viewState === "error") {
+            return (
+              <div className="h-full flex flex-col items-center justify-center gap-3 text-center">
+                <img src={failedLoadIllustration} alt="" className="w-32 h-32 object-contain" />
+                <div>
+                  <p className="text-sm font-medium text-(--text-danger)">Gagal memuat data statistik</p>
+                  <p className="text-xs text-gray-400">Coba muat ulang halaman</p>
+                </div>
+              </div>
+            );
+          }
+          if (viewState === "empty") {
+            return (
+              <div className="h-full flex flex-col items-center justify-center gap-3 text-center">
+                <img src={noDataIllustration} alt="" className="w-32 h-32 object-contain" />
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Tidak ada data pada rentang ini</p>
+                  <p className="text-xs text-gray-400">Coba pilih rentang waktu lain</p>
+                </div>
+              </div>
+            );
+          }
+          return (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={data}
+                margin={{ top: 8, right: 24, left: 0, bottom: 24 }}
+                barCategoryGap="30%"
+              >
+                <CartesianGrid strokeDasharray="4 4" stroke="#A1A1A1" vertical={false} />
+                <XAxis
+                  dataKey="time"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={<CustomXAxisTick data={data} />}
+                  height={45}
+                  interval={data.length > 14 ? Math.floor(data.length / 12) : 0}
+                />
+                <YAxis
+                  domain={[0, 5]}
+                  ticks={[0, 1, 2, 3, 4, 5]}
+                  tick={{ fontSize: 11, fill: "#9CA3AF" }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip content={<CustomTooltip />} cursor={{ fill: "transparent" }} />
+                <Bar dataKey="avg" radius={[20, 20, 20, 20]} maxBarSize={48} fill="#00A6F4" />
+              </BarChart>
+            </ResponsiveContainer>
+          );
+        })()}
       </div>
 
       <CustomLegend />
